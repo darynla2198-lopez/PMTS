@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4f8f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>PMTS Control de Obra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: calm, minimal and trustworthy, like a bank statement for the project
+   IDEA the bound project ledger: white sheets, fine rules, one sober ink blue
+   PICTURE the live dashboard: budget vs real cost by category and the Gantt with today's line
+   COLOUR white ground, graphite ink, deep blue #1f4f8f as the only accent, muted red only for alerts
+   TYPE Inter Tight 600 display + Inter text
+   LAYOUT laptop: black bar + stripe, sidebar of allowed modules, sheet on the right; phone: modules as a scrolling strip */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#1a1d23,#e8eaee);--mut:light-dark(#667085,#9aa1ad);--con:light-dark(#f7f8fa,#161a21);--line:light-dark(#e4e7ec,#2a303a);--acc:light-dark(#1f4f8f,#7fa9e3);--acc2:light-dark(#e9eff8,#1a2433);--red:light-dark(#b42318,#f97066);--ok:light-dark(#1f6f43,#5fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,3.6vw,40px)}h2{font-size:24px}h3{font-size:18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:500}
+button:hover{background:var(--con)}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1115)}.pri:hover{background:color-mix(in srgb,var(--acc) 88%,#000)}
+.sm{min-height:36px;padding:0 10px;font-size:14px;border-width:1px}
+.danger{border-color:var(--red);color:var(--red)}
+select,input{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(3vw,16px)}
+.logo{font:600 20px/1 "Inter Tight",sans-serif;color:var(--acc);margin-right:auto;letter-spacing:-.01em}.logo span{color:var(--ink);font-weight:500}
+.top select{width:auto;max-width:100%}
+.who{font-size:13px;line-height:1.3;text-align:right;color:var(--mut)}.who b{display:block;font-size:14px;color:var(--ink);font-weight:600}
+
+.stripe{display:none}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 65px)}
+nav{background:var(--bg);padding:18px 10px;border-right:1px solid var(--line)}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit;text-decoration:none;border-radius:8px;font-weight:500;gap:8px;color:var(--mut)}
+nav a:hover{background:var(--con);color:var(--ink)}
+nav a.on{background:var(--acc2);color:var(--acc);font-weight:600}
+nav a i{font-style:normal;font-size:11px;margin-left:auto;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mut)}
+nav .sep{height:1px;background:var(--line);margin:10px 12px}
+main{padding:clamp(20px,3vw,40px) max(3vw,16px) 60px}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mut);max-width:64ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:0;border:1px solid var(--line);border-radius:12px;margin-bottom:28px;overflow:hidden}
+.kpi{padding:16px 20px;box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
+.kpi small{display:block;color:var(--mut);font-size:13px;font-weight:500}
+.kpi b{display:block;font:600 clamp(24px,2.6vw,30px)/1.25 "Inter Tight",sans-serif;letter-spacing:-.02em;white-space:nowrap;margin:2px 0}
+.kpi span{font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:22px}
+.panel h3{margin-bottom:4px}.panel>p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.bars .row{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;align-items:center;margin:10px 0}
+.bars .lab{font-weight:600;font-size:15px}
+.bar{height:10px;border-radius:5px;background:var(--line)}.bar.b{background:color-mix(in srgb,var(--mut) 40%,transparent)}.bar.r{background:var(--acc)}.bar.r.over{background:var(--red)}
+.bars .vals{grid-column:2;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;vertical-align:-1px}
+.gantt{position:relative}
+.g{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr);gap:10px;align-items:center;min-height:34px}
+.g .nm{font-size:14px;font-weight:500;line-height:1.2}
+.track{position:relative;height:20px}
+.track .t{position:absolute;top:4px;height:12px;background:var(--acc2);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:6px;overflow:hidden}
+.track .t u{position:absolute;inset:0 auto 0 0;background:var(--acc)}
+.track .t.crit{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}.track .t.crit u{background:var(--red)}
+.track .pc{position:absolute;top:0;font-size:12px;line-height:20px;white-space:nowrap;padding-left:6px}
+.today{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--red)}
+.gmonths{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr);gap:10px;font-size:12px;color:var(--mut)}
+.gmonths div{position:relative;height:18px}.gmonths span{position:absolute;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;font-size:13px;color:var(--mut);background:var(--con);padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:hover{background:var(--con)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.w{min-width:14em}
+tfoot td{font-weight:600;background:var(--con);border-bottom:0}
+td.act{white-space:nowrap;text-align:right}td.act button{margin-left:4px}
+.warn{color:var(--red);font-weight:600}
+.chip{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid var(--line)}
+.chip.Aprobada,.chip.Pagada,.chip.Terminada{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.chip.Pendiente,.chip.En-revisión,.chip.En-proceso{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+.chip.Ordenada,.chip.Recibida{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)}.chip.Emitida,.chip.Recibida-parcial{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}.chip.Anulada{color:var(--mut)}
+.chip.Aprobado{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)}.chip.Aprobado-con-observaciones{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.chip.Revisar-y-reenviar{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.chip.Abierto{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}.chip.Cerrado{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.chip.En-seguimiento{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+.chip.Rechazada{color:var(--red);border-color:var(--red)}
+.lock{font-size:14px;color:var(--mut);padding:10px 14px;border-left:3px solid var(--acc);background:var(--acc2);border-radius:0 8px 8px 0;margin-bottom:16px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.pend{list-style:none;margin:0;padding:0}.pend li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pend li div{flex:1 1 14em}.pend small{display:block;color:var(--mut)}
+.login{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,64px) max(4vw,16px)}
+.login>p{color:var(--mut);max-width:60ch;margin:10px 0 26px;font-size:17px}
+.users{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15em),1fr));gap:14px}
+.ucard{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:16px;min-height:120px;display:flex;flex-direction:column;gap:4px}
+.ucard:hover{border-color:var(--acc);background:var(--con)}
+.ucard b{font:600 18px/1.2 "Inter Tight",sans-serif}.ucard span{color:var(--mut);font-size:14px}
+.ucard em{font-style:normal;font-size:12.5px;color:var(--mut);margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.ucard.adm{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.lgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}.lform{display:grid;gap:14px}.lform label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mut)}
+@media(max-width:700px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.ver{border:1px solid var(--line);color:var(--mut);font-size:13px;min-height:32px}
+.upd{position:fixed;right:16px;bottom:16px;max-width:min(380px,calc(100% - 32px));background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:14px 16px;box-shadow:0 8px 24px rgb(15 17 21/.15);z-index:8;font-size:14px}
+.upd[hidden]{display:none}.upd b{display:block;font-size:15px;margin-bottom:2px}.upd .hbtn{margin-top:10px}
+.vlog{list-style:none;padding:0;margin:14px 0 0;max-height:52vh;overflow-y:auto}.vlog li{padding:12px 0;border-bottom:1px solid var(--line)}.vlog ul{margin:6px 0 0;padding-left:18px;font-size:14px}.vlog small{color:var(--mut)}
+.note{font-size:14px;color:var(--mut);margin-top:22px}
+.mx select{min-width:8.5em;min-height:38px;font-size:15px}
+.mx td:first-child{font-weight:600;white-space:nowrap}
+.projs label{display:inline-flex;gap:6px;align-items:center;margin-right:14px;white-space:nowrap;min-height:36px}
+.projs input{width:20px;min-height:20px}
+.log{font-size:14px}.log li{padding:6px 0;border-bottom:1px solid var(--line)}.log small{color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgb(15 17 21/.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow-y:auto;z-index:9}
+.ov.open{display:flex}
+.dlg{background:var(--bg);border-radius:14px;width:min(560px,100%);padding:24px;border:1px solid var(--line);box-shadow:0 12px 32px rgb(15 17 21/.18)}
+.dlg form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px 14px;margin-top:14px}
+.dlg label{font-size:13px;font-weight:500;color:var(--mut);display:grid;gap:4px}.dlg label.w{grid-column:1/-1}
+.dlg .btns{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1a1d23;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+#toast.on{opacity:1}
+.hbtn{display:flex;flex-wrap:wrap;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs .on{background:var(--acc2);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+.tools input{max-width:20em}
+.btnl{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--acc);text-decoration:none;font-size:14px;font-weight:500;margin-left:4px;vertical-align:top}
+.sub{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.mut{color:var(--mut);font-size:13px}
+.errs{font-size:14px;color:var(--red);padding-left:18px;margin:8px 0}
+.sumx{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0}.sumx div{font-size:13px;color:var(--mut)}.sumx b{display:block;font:600 28px/1.1 "Inter Tight",sans-serif;color:var(--ink)}
+.hist{list-style:none;padding:0;margin:14px 0 0}.hist li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hist li div{flex:1 1 14em}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:800px){.app{grid-template-columns:minmax(0,1fr)}nav{display:flex;overflow-x:auto;padding:8px;border-right:0;background:var(--bg);border-bottom:1px solid var(--line);gap:4px}nav a{flex:none;white-space:nowrap}nav .sep{display:none}nav a i{display:none}.who{text-align:left}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.bars .row{grid-template-columns:minmax(0,1fr)}.bars .vals{grid-column:1}.g,.gmonths{grid-template-columns:6.5em minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="ov" id="ov"><div class="dlg" id="dlg"></div></div>
+<div id="toast" role="status"></div>
+<div id="upd" class="upd" role="status" hidden></div>
+<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="pfile" accept=".xml,.mpp,.zip" hidden>
+<script id="appmeta" type="application/json">{"version": "2.4", "fecha": "2026-12-09", "log": [{"v": "2.4", "f": "2026-12-09", "c": ["Publicación en GitHub Pages: el sistema se abre desde un enlace y se actualiza solo.", "Se puede instalar como aplicación en la laptop o el celular.", "Fuera de Claude, los archivos adjuntos se guardan en la computadora y las descargas funcionan directo."]}, {"v": "2.3", "f": "2026-12-09", "c": ["Pantalla de acceso más simple: solo usuario y contraseña, y contactar a IT si se olvidó la contraseña."]}, {"v": "2.2", "f": "2026-11-27", "c": ["Nuevo módulo Bitácora diaria: clima, horas perdidas, personal, equipo, trabajos y cantidades, incidentes, visitas y fotos.", "Nuevo módulo Fichas técnicas con especificación, submittal relacionado y archivo adjunto.", "Los módulos pueden llevar archivos adjuntos."]}, {"v": "2.1", "f": "2026-11-27", "c": ["Cronogramas: descargar para Microsoft Project (XML) y subir cronogramas guardados desde Project.", "Nuevo módulo de Caja chica con fondo, gastos, reposiciones y saldo.", "Los gastos de caja chica se suman al costo real del proyecto."]}, {"v": "2.0", "f": "2026-11-27", "c": ["Ruta crítica en Cronogramas, con predecesoras y holgura de cada actividad.", "Avance real contra avance programado, por actividad y en una curva S.", "Fin proyectado según el avance real y brecha en días contra lo programado.", "Opciones para reducir la brecha (cuadrilla adicional, horas extra, traslape) con simulador de días y costo."]}, {"v": "1.9", "f": "2026-11-26", "c": ["Buscar actualizaciones: el sistema revisa si hay una versión nueva y la instala sola cuando hay internet.", "Pantalla de novedades con los cambios de cada versión."]}, {"v": "1.8", "f": "2026-11-26", "c": ["Nuevo módulo de Submittals: fichas técnicas, muestras, planos de taller y certificados con revisión, comentarios y reenvío.", "Aviso de plazo vencido en los submittals."]}, {"v": "1.7", "f": "2026-11-26", "c": ["Inicio de sesión con usuario y contraseña, sin correo.", "El administrador de proyecto crea usuarios y restablece contraseñas."]}, {"v": "1.6", "f": "2026-11-26", "c": ["Solicitudes de compra con aprobación.", "Órdenes de compra generadas desde la solicitud, con ISV de 15 %.", "Al recibir la orden, la cantidad entra sola a Materiales."]}, {"v": "1.5", "f": "2026-11-26", "c": ["Cargos del equipo: director, gerente, administrador, residente, asistente, ingenieros ambiental, de seguridad y de calidad, y arquitecto.", "Opción de crear cargos nuevos y definir qué ven.", "Cada persona puede tener un cargo distinto en cada proyecto.", "Pestaña de Calidad para ensayos y no conformidades."]}, {"v": "1.4", "f": "2026-11-26", "c": ["Moneda por proyecto (lempiras, dólares o euros) con tasa de cambio.", "Nuevo módulo Ambiental, seguridad y social con días sin accidentes."]}, {"v": "1.3", "f": "2026-11-26", "c": ["Nuevo módulo Planos y documentos con historial de revisiones.", "Descargar y subir Excel en cada módulo, con revisión antes de aplicar."]}, {"v": "1.2", "f": "2026-11-26", "c": ["El cargo principal ahora se llama Administrador de proyecto."]}, {"v": "1.1", "f": "2026-11-26", "c": ["Interfaz minimalista en blanco, gris grafito y azul profundo."]}, {"v": "1.0", "f": "2026-11-26", "c": ["Primera versión del prototipo: presupuestos, costos, cronogramas, personal, planillas, materiales, estimaciones, órdenes de cambio y de trabajo, con permisos por cargo."]}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CUR={HNL:{s:'L',n:'Lempiras'},USD:{s:'US$',n:'Dólares'},EUR:{s:'€',n:'Euros'}};
+const TCDEF={HNL:1,USD:26.2,EUR:28.5};
+let pid=null;
+const proj=()=>S.projects.find(p=>p.id===pid)||{};
+const sym=()=>CUR[proj().mon||'HNL'].s;
+const LH=v=>'L '+(+v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const L=v=>sym()+' '+(+v||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LM=v=>Math.abs(v)>=1e6?sym()+' '+(v/1e6).toLocaleString('es-HN',{maximumFractionDigits:2})+' M':L(v);
+const NUM=v=>(+v||0).toLocaleString('es-HN',{maximumFractionDigits:2});
+const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5)+1;
+const fdate=v=>v?new Date(v+'T12:00').toLocaleDateString('es-HN',{day:'numeric',month:'short',year:'numeric'}):'';
+const TODAY='2026-11-26',DED=0.05;
+const CATS=['Materiales','Mano de obra','Equipo','Subcontratos','Indirectos'];
+const RN=k=>k==='admin'?'Administrador de proyecto':((S&&S.roles||{})[k]||'Sin cargo');
+const roleOf=(u,p=pid)=>!u?null:u.admin?'admin':((u.asg||{})[p]||null);
+const myRole=()=>roleOf(me);
+const pshort=id=>(S.projects.find(p=>p.id===id)?.name||'').split(',')[0];
+const LV=['Sin acceso','Ver','Editar','Aprobar'];
+const bruto=(r,d)=>{const e=d.personal.find(x=>x.id==r.emp);const sd=e?+e.salario:0;return (+r.dias||0)*sd+(+r.he||0)*sd/8*1.25};
+const MODS=[
+{id:'presupuesto',n:'Presupuestos',d:'Partidas del presupuesto de obra con cantidades y precios unitarios.',f:[{k:'codigo',n:'Código'},{k:'desc',n:'Descripción',w:1},{k:'cat',n:'Categoría',t:'sel',o:CATS},{k:'unidad',n:'Unidad'},{k:'cant',n:'Cantidad',t:'num'},{k:'pu',n:'Precio unitario',t:'money'}],c:[{k:'total',n:'Total',t:'money',sum:1,f:r=>r.cant*r.pu}]},
+{id:'costos',n:'Costos',d:'Gastos reales de equipo, subcontratos e indirectos. Los materiales y la planilla se suman solos desde sus módulos.',f:[{k:'fecha',n:'Fecha',t:'date'},{k:'cat',n:'Categoría',t:'sel',o:CATS},{k:'concepto',n:'Concepto',w:1},{k:'prov',n:'Proveedor'},{k:'monto',n:'Monto',t:'money',sum:1}]},
+{id:'cronograma',n:'Cronogramas',d:'Actividades con sus fechas, predecesoras y avance real. El sistema calcula la ruta crítica, el fin proyectado y opciones para recuperar el atraso.',f:[{k:'cod',n:'Código'},{k:'act',n:'Actividad',w:1},{k:'ini',n:'Inicio',t:'date'},{k:'fin',n:'Fin',t:'date'},{k:'av',n:'Avance real %',t:'num'},{k:'pred',n:'Predecesoras'}],c:[{k:'dur',n:'Días',t:'num',f:r=>days(r.ini,r.fin)},{k:'pl',n:'Programado hoy %',t:'num',f:r=>planPct(r)},{k:'hol',n:'Holgura (días)',t:'num',f:(r,d)=>{const x=fc(d.cronograma).F.get(r);return x?Math.max(0,x.fl):0}},{k:'rc',n:'Ruta crítica',t:'txt',f:(r,d)=>fc(d.cronograma).F.get(r)?.crit?'Sí':''}]},
+{id:'personal',n:'Personal',d:'Trabajadores de la obra y su salario diario.',f:[{k:'nombre',n:'Nombre',w:1},{k:'puesto',n:'Puesto',t:'sel',o:['Maestro de obra','Albañil','Armador','Carpintero','Ayudante','Electricista','Fontanero','Operador','Guardián']},{k:'dni',n:'DNI'},{k:'salario',n:'Salario diario',t:'money'},{k:'ingreso',n:'Ingreso',t:'date'}]},
+{id:'planillas',n:'Planillas',d:'Pago por período. Bruto = días × salario diario + horas extra al 125 %. Las deducciones usan un 5 % de ejemplo que se ajustará a IHSS y RAP.',f:[{k:'per',n:'Período'},{k:'emp',n:'Trabajador',t:'ref',src:'personal',lab:'nombre',w:1},{k:'dias',n:'Días',t:'num'},{k:'he',n:'Horas extra',t:'num'}],c:[{k:'bruto',n:'Bruto',t:'money',sum:1,f:bruto},{k:'ded',n:'Deducciones',t:'money',sum:1,f:(r,d)=>bruto(r,d)*DED},{k:'neto',n:'Neto a pagar',t:'money',sum:1,f:(r,d)=>bruto(r,d)*(1-DED)}]},
+{id:'materiales',n:'Materiales',d:'Inventario de bodega. Las salidas se cargan como costo real de materiales. En rojo, existencias por debajo del 12 %.',f:[{k:'mat',n:'Material',w:1},{k:'un',n:'Unidad'},{k:'ent',n:'Entradas',t:'num'},{k:'sal',n:'Salidas',t:'num'},{k:'cu',n:'Costo unitario',t:'money'}],c:[{k:'exi',n:'Existencia',t:'num',f:r=>r.ent-r.sal,warn:r=>(r.ent-r.sal)<r.ent*.12},{k:'val',n:'Costo aplicado',t:'money',sum:1,f:r=>r.sal*r.cu}]},
+{id:'solicitudes',n:'Solicitudes de compra',d:'Lo que se pide para la obra. Un cargo con permiso de aprobar la aprueba o rechaza, y luego compras genera la orden de compra.',flow:'Pendiente',f:[{k:'num',n:'N.º'},{k:'fecha',n:'Fecha',t:'date'},{k:'desc',n:'Material o servicio',w:1},{k:'cant',n:'Cantidad',t:'num'},{k:'un',n:'Unidad'},{k:'sol',n:'Solicitado por',t:'ref',src:'users',lab:'name'},{k:'uso',n:'Para qué frente'},{k:'req',n:'Se necesita el',t:'date'},{k:'est',n:'Estado',t:'sel',o:['Pendiente','Aprobada','Rechazada','Ordenada'],ap:['Aprobada','Rechazada','Ordenada']}]},
+{id:'ordenes',n:'Órdenes de compra',d:'Compras ya generadas al proveedor, con ISV de 15 %. Al marcar una orden como Recibida, la cantidad entra sola al inventario de Materiales.',f:[{k:'num',n:'N.º'},{k:'fecha',n:'Fecha',t:'date'},{k:'sc',n:'Solicitud'},{k:'prov',n:'Proveedor'},{k:'desc',n:'Material o servicio',w:1},{k:'cant',n:'Cantidad',t:'num'},{k:'un',n:'Unidad'},{k:'pu',n:'Precio unitario',t:'money'},{k:'est',n:'Estado',t:'sel',o:['Emitida','Recibida parcial','Recibida','Anulada']}],c:[{k:'sub',n:'Subtotal',t:'money',sum:1,f:r=>r.cant*r.pu},{k:'isv',n:'ISV 15 %',t:'money',sum:1,f:r=>r.cant*r.pu*.15},{k:'tot',n:'Total',t:'money',sum:1,f:r=>r.cant*r.pu*1.15}]},
+{id:'estimaciones',n:'Estimaciones',d:'Cobros al cliente por obra ejecutada, con retención y amortización del anticipo.',flow:'En revisión',f:[{k:'num',n:'N.º'},{k:'per',n:'Período'},{k:'eje',n:'Obra ejecutada',t:'money',sum:1},{k:'ret',n:'Retención %',t:'num'},{k:'amo',n:'Amortización anticipo',t:'money'},{k:'est',n:'Estado',t:'sel',o:['Borrador','En revisión','Aprobada','Pagada'],ap:['Aprobada','Pagada']}],c:[{k:'neto',n:'Neto a cobrar',t:'money',sum:1,f:r=>r.eje*(1-r.ret/100)-r.amo}]},
+{id:'cambios',n:'Órdenes de cambio',d:'Cambios al alcance. Al aprobarse ajustan el monto del contrato.',flow:'Pendiente',f:[{k:'num',n:'N.º'},{k:'desc',n:'Descripción',w:1},{k:'monto',n:'Monto',t:'money',sum:1},{k:'dias',n:'Días de plazo',t:'num'},{k:'est',n:'Estado',t:'sel',o:['Pendiente','Aprobada','Rechazada'],ap:['Aprobada','Rechazada']}]},
+{id:'trabajos',n:'Órdenes de trabajo',d:'Tareas asignadas en campo a cada responsable.',f:[{k:'num',n:'N.º'},{k:'desc',n:'Trabajo',w:1},{k:'resp',n:'Responsable',t:'ref',src:'users',lab:'name'},{k:'fecha',n:'Fecha',t:'date'},{k:'est',n:'Estado',t:'sel',o:['Asignada','En proceso','Terminada']}]},
+{id:'ambiental',n:'Ambiental, seguridad, social y calidad',tabs:'area',d:'Control ambiental de la obra, seguridad ocupacional, relación con la comunidad y control de calidad: inspecciones, incidentes, capacitaciones, permisos, quejas, ensayos y no conformidades.',f:[{k:'fecha',n:'Fecha',t:'date'},{k:'area',n:'Área',t:'sel',o:['Ambiental','Seguridad','Social','Calidad']},{k:'tipo',n:'Tipo',t:'sel',o:['Inspección','Incidente','Accidente','Capacitación','Charla de 5 minutos','Permiso o licencia','Monitoreo','Queja o reclamo','Reunión comunitaria','Ensayo de laboratorio','No conformidad']},{k:'desc',n:'Descripción',w:1},{k:'resp',n:'Responsable',t:'ref',src:'users',lab:'name'},{k:'acc',n:'Medida o acción',w:1},{k:'est',n:'Estado',t:'sel',o:['Abierto','En seguimiento','Cerrado']}]},
+{id:'caja',n:'Caja chica',d:'Gastos menores pagados en efectivo en la obra, con su factura o recibo. Cuando el saldo baja, se registra la reposición del fondo. Los gastos se suman al costo real del proyecto.',f:[{k:'fecha',n:'Fecha',t:'date'},{k:'tipo',n:'Tipo',t:'sel',o:['Gasto','Reposición']},{k:'doc',n:'Factura o recibo'},{k:'prov',n:'Proveedor'},{k:'concepto',n:'Concepto',w:1},{k:'cat',n:'Categoría',t:'sel',o:CATS},{k:'monto',n:'Monto',t:'money',sum:1},{k:'resp',n:'Responsable',t:'ref',src:'users',lab:'name'},{k:'est',n:'Estado',t:'sel',o:['Pendiente de liquidar','Liquidado']}]},
+{id:'bitacora',n:'Bitácora diaria',sort:'fecha',d:'Registro de cada día de obra: clima, horas perdidas, personal y equipo, trabajos realizados con sus cantidades, incidentes, visitas y fotos.',f:[{k:'fecha',n:'Fecha',t:'date'},{k:'clima',n:'Clima',t:'sel',o:['Soleado','Nublado','Lluvia ligera','Lluvia fuerte']},{k:'hl',n:'Horas perdidas por clima',t:'num'},{k:'pers',n:'Personal en obra',t:'num'},{k:'equipo',n:'Equipo en obra',opt:1},{k:'act',n:'Trabajos realizados y cantidades',w:1},{k:'obs',n:'Incidentes y observaciones',w:1,opt:1},{k:'vis',n:'Visitas',opt:1},{k:'reg',n:'Registró',t:'ref',src:'users',lab:'name'},{k:'foto',n:'Fotos',t:'file',acc:'image/*,application/pdf'}]},
+{id:'fichas',n:'Fichas técnicas',d:'Biblioteca de fichas técnicas de materiales y equipos del proyecto, con su especificación clave, el submittal donde se aprobó y el archivo.',f:[{k:'cod',n:'Código'},{k:'mat',n:'Material o equipo',w:1},{k:'fab',n:'Fabricante o proveedor'},{k:'mod',n:'Modelo o norma'},{k:'disc',n:'Disciplina',t:'sel',o:['Arquitectura','Estructural','Eléctrico','Hidrosanitario','General']},{k:'esp',n:'Especificación clave',w:1},{k:'sub',n:'Submittal',opt:1},{k:'est',n:'Estado',t:'sel',o:['Vigente','En revisión','Reemplazada']},{k:'arch',n:'Archivo',t:'file'}]},
+{id:'documentos',n:'Planos y documentos',f:[]},
+{id:'submittals',n:'Submittals',flow:'En revisión',apv:{1:'Aprobado',2:'Aprobado con observaciones',0:'Revisar y reenviar'},d:'Fichas técnicas, muestras, planos de taller y certificados enviados para revisión del arquitecto, la supervisión o el diseñador. Si se devuelven, se reenvían como una nueva revisión.',f:[{k:'num',n:'N.º'},{k:'rev',n:'Rev.',t:'num'},{k:'fecha',n:'Enviado',t:'date'},{k:'disc',n:'Disciplina',t:'sel',o:['Arquitectura','Estructural','Eléctrico','Hidrosanitario','General']},{k:'tipo',n:'Tipo',t:'sel',o:['Ficha técnica','Muestra','Plano de taller','Certificado','Método constructivo','Memoria de cálculo']},{k:'desc',n:'Descripción',w:1},{k:'env',n:'Enviado por',t:'ref',src:'users',lab:'name'},{k:'revi',n:'Revisa',t:'ref',src:'users',lab:'name'},{k:'lim',n:'Respuesta límite',t:'date'},{k:'est',n:'Estado',t:'sel',o:['En revisión','Aprobado','Aprobado con observaciones','Revisar y reenviar'],ap:['Aprobado','Aprobado con observaciones','Revisar y reenviar']},{k:'com',n:'Comentarios del revisor',w:1}],c:[{k:'dl',n:'Plazo',t:'txt',f:r=>r.est!=='En revisión'?'':(x=>x<0?`Vencido hace ${-x} d`:x===0?'Vence hoy':`Faltan ${x} d`)(days(TODAY,r.lim)-1),warn:r=>r.est==='En revisión'&&days(TODAY,r.lim)-1<0}]}
+];
+const DOCT=['Plano','Oficio','Contrato','Permiso','Informe'],DISC=['Arquitectura','Estructural','Eléctrico','Hidrosanitario','General'];
+const MEM={};let DL=null,AS=null,docTab='Todos',xMod=null;
+const M=id=>MODS.find(m=>m.id===id);
+let S,nid=1;
+const P=(mod,arr)=>arr.map(a=>{const o={id:nid++};M(mod).f.forEach((f,i)=>o[f.k]=a[i]);return o});
+function seed(){
+  nid=1;
+  const users=[{id:'u1',user:'dlopez',pass:'obra2026',name:'Daryela López',admin:true,asg:{}},{id:'u2',user:'rzelaya',pass:'obra2026',name:'Roberto Zelaya',asg:{p1:'director',p2:'director'}},{id:'u3',user:'cmejia',pass:'obra2026',name:'Carlos Mejía',asg:{p1:'gerente',p2:'gerente'}},{id:'u4',user:'areyes',pass:'obra2026',name:'Ana Reyes',asg:{p1:'residente'}},{id:'u5',user:'jmartinez',pass:'obra2026',name:'José Martínez',asg:{p1:'asistente',p2:'asistente'}},{id:'u6',user:'mcastillo',pass:'obra2026',name:'María Castillo',asg:{p1:'ingseg',p2:'ingamb'}},{id:'u7',user:'lflores',pass:'obra2026',name:'Luis Flores',asg:{p1:'ingamb'}},{id:'u8',user:'spineda',pass:'obra2026',name:'Sofía Pineda',asg:{p1:'arq',p2:'arq'}},{id:'u9',user:'krivera',pass:'obra2026',name:'Kevin Rivera',asg:{p1:'calidad'}}];
+  const roles={director:'Director de proyecto',gerente:'Gerente de proyecto',residente:'Residente de obra',asistente:'Asistente',ingamb:'Ingeniero ambiental',ingseg:'Ingeniero de seguridad',arq:'Arquitecto',calidad:'Ingeniero de calidad'};
+  const projects=[{id:'p1',name:'Residencial Las Lomas, Tegucigalpa',mon:'HNL',tc:1,caja:15000},{id:'p2',name:'Bodega industrial, Choloma',mon:'USD',tc:26.2,caja:600}];
+  const perms={
+    director:{presupuesto:2,costos:2,cronograma:2,personal:2,planillas:2,materiales:2,solicitudes:3,ordenes:2,estimaciones:3,cambios:3,trabajos:2,ambiental:2,submittals:3,caja:1,bitacora:1,fichas:1,documentos:2},
+    gerente:{presupuesto:2,costos:2,cronograma:2,personal:1,planillas:1,materiales:1,solicitudes:3,ordenes:2,estimaciones:3,cambios:3,trabajos:2,ambiental:1,submittals:3,caja:2,bitacora:2,fichas:2,documentos:2},
+    residente:{presupuesto:1,costos:0,cronograma:2,personal:1,planillas:0,materiales:2,solicitudes:2,ordenes:1,estimaciones:2,cambios:2,trabajos:2,ambiental:2,submittals:2,caja:2,bitacora:2,fichas:2,documentos:2},
+    asistente:{presupuesto:1,costos:2,cronograma:1,personal:2,planillas:2,materiales:2,solicitudes:2,ordenes:2,estimaciones:1,cambios:1,trabajos:1,ambiental:1,submittals:2,caja:2,bitacora:1,fichas:2,documentos:2},
+    ingamb:{presupuesto:0,costos:0,cronograma:1,personal:0,planillas:0,materiales:0,solicitudes:2,ordenes:0,estimaciones:0,cambios:0,trabajos:1,ambiental:2,submittals:2,caja:0,bitacora:2,fichas:1,documentos:2},
+    ingseg:{presupuesto:0,costos:0,cronograma:1,personal:1,planillas:0,materiales:0,solicitudes:2,ordenes:0,estimaciones:0,cambios:0,trabajos:1,ambiental:2,submittals:2,caja:0,bitacora:2,fichas:1,documentos:1},
+    arq:{presupuesto:1,costos:0,cronograma:1,personal:0,planillas:0,materiales:0,solicitudes:2,ordenes:0,estimaciones:0,cambios:2,trabajos:1,ambiental:0,submittals:3,caja:0,bitacora:1,fichas:2,documentos:2},
+    calidad:{presupuesto:0,costos:0,cronograma:1,personal:0,planillas:0,materiales:1,solicitudes:2,ordenes:0,estimaciones:0,cambios:0,trabajos:2,ambiental:2,submittals:2,caja:0,bitacora:2,fichas:2,documentos:2}};
+  const d1={
+    presupuesto:P('presupuesto',[['01.01','Limpieza, trazo y nivelación','Mano de obra','m²',850,45],['02.01','Excavación estructural','Equipo','m³',320,280],['03.01','Concreto 3000 psi en zapatas y columnas','Materiales','m³',95,5200],['03.02','Acero de refuerzo grado 60','Materiales','qq',410,1650],['04.01','Pared de bloque de 15 cm','Materiales','m²',1850,410],['04.02','Mano de obra levantado de paredes','Mano de obra','m²',1850,180],['05.01','Losa de entrepiso','Subcontratos','m²',620,1450],['06.01','Instalaciones eléctricas','Subcontratos','global',1,685000],['07.01','Instalaciones hidrosanitarias','Subcontratos','global',1,540000],['08.01','Administración y dirección de obra','Indirectos','mes',7,85000]]),
+    costos:P('costos',[['2026-09-18','Equipo','Alquiler de retroexcavadora, 40 h','Alquiladora de equipo',72000],['2026-10-20','Subcontratos','Anticipo instalaciones eléctricas, 30 %','Subcontratista eléctrico',205500],['2026-10-31','Indirectos','Dirección de obra, octubre','Oficina central',85000],['2026-11-10','Equipo','Alquiler de andamios y puntales','Alquiladora de equipo',18500],['2026-11-15','Subcontratos','Losa de entrepiso, sector A','Subcontratista de losas',310000],['2026-11-20','Indirectos','Agua y energía provisional','Servicios públicos',6400]]),
+    cronograma:P('cronograma',[['A1','Preliminares y trazo','2026-09-01','2026-09-12',100,''],['A2','Excavación y cimentación','2026-09-13','2026-10-15',100,'A1'],['A3','Estructura y columnas','2026-10-16','2026-11-30',70,'A2'],['A4','Paredes de bloque','2026-11-10','2026-12-24',30,'A2'],['A5','Losa de entrepiso','2026-12-01','2026-12-31',0,'A3'],['A6','Instalaciones eléctricas','2026-11-01','2027-01-31',25,'A2'],['A7','Instalaciones hidrosanitarias','2026-11-15','2027-02-10',10,'A2'],['A8','Acabados','2027-01-01','2027-03-31',0,'A4, A5'],['A9','Pruebas y entrega','2027-04-01','2027-04-15',0,'A6, A7, A8']]),
+    personal:P('personal',[['Pedro Hernández','Maestro de obra','0801-1979-04512',900,'2026-08-25'],['Marvin Cruz','Albañil','0801-1988-11873',550,'2026-09-01'],['Óscar Díaz','Albañil','0318-1990-02241',550,'2026-09-01'],['Wilmer Rodríguez','Armador','0801-1985-07730',500,'2026-09-08'],['Santos Aguilar','Carpintero','1503-1983-00419',520,'2026-09-15'],['Kevin Castro','Ayudante','0801-2001-09962',380,'2026-09-01'],['Jorge Mendoza','Ayudante','0801-1999-03358',380,'2026-10-01']]),
+    materiales:P('materiales',[['Cemento gris, bolsa 42.5 kg','bolsa',1800,1620,235],['Varilla 3/8" grado 60','varilla',2400,2150,165],['Varilla 1/2" grado 60','varilla',1600,1380,290],['Bloque de concreto 15 cm','unidad',22000,14800,16],['Arena de río','m³',180,150,650],['Grava 3/4"','m³',160,138,780],['Alambre de amarre','lb',900,840,22],['Tubo PVC 4" sanitario','unidad',120,40,420]]),
+    estimaciones:P('estimaciones',[['EST-01','1 al 30 sep 2026',640000,5,64000,'Pagada'],['EST-02','1 al 31 oct 2026',1185000,5,118500,'Aprobada'],['EST-03','1 al 25 nov 2026',1420000,5,142000,'En revisión']]),
+    cambios:P('cambios',[['OC-01','Ampliación de cisterna a 20 m³',148000,8,'Aprobada'],['OC-02','Cambio de cerámica a porcelanato en sala y comedor',96500,0,'Pendiente'],['OC-03','Ventanas de aluminio negro en fachada',64000,5,'Rechazada']]),
+    trabajos:P('trabajos',[['OT-013','Encofrado de losa, sector A','u4','2026-11-18','Terminada'],['OT-014','Armado de columnas eje C','u4','2026-11-24','En proceso'],['OT-015','Levantado de paredes nivel 1, sector B','u4','2026-11-25','Asignada'],['OT-016','Revisión de niveles de losa antes del colado','u9','2026-11-26','Asignada']])};
+  const DOC=(tipo,codigo,titulo,disc,revs)=>({id:nid++,tipo,codigo,titulo,disc,revs:revs.map(([fecha,por,nota],i)=>({rev:String.fromCharCode(65+i),fecha,por,nota,file:null}))});
+  d1.documentos=[DOC('Plano','A-101','Planta arquitectónica nivel 1','Arquitectura',[['2026-08-20','Daryela López','Emisión para construcción'],['2026-10-02','Ana Reyes','Ajuste de puertas en cocina'],['2026-11-18','Carlos Mejía','Incluye la cisterna de la OC-01']]),DOC('Plano','E-201','Planta de cimentación','Estructural',[['2026-08-20','Daryela López','Emisión para construcción'],['2026-09-15','Ana Reyes','Zapata Z-3 aumentada a 1.80 m']]),DOC('Plano','IE-301','Instalaciones eléctricas nivel 1','Eléctrico',[['2026-10-10','Carlos Mejía','Emisión para construcción']]),DOC('Plano','IH-401','Red hidrosanitaria y cisterna','Hidrosanitario',[['2026-09-01','Daryela López','Emisión para construcción'],['2026-11-20','Ana Reyes','Cisterna de 20 m³ según OC-01']]),DOC('Oficio','OF-2026-014','Solicitud de aprobación de la OC-02, porcelanato','General',[['2026-11-21','Carlos Mejía','Enviado a la supervisión']]),DOC('Oficio','OF-2026-012','Aviso de colado de losa del sector A','General',[['2026-11-08','Ana Reyes','Recibido por la supervisión']]),DOC('Permiso','PER-001','Permiso de construcción municipal','General',[['2026-08-15','Daryela López','Vigente hasta agosto de 2027']])];
+  d1.ambiental=P('ambiental',[['2026-11-25','Seguridad','Charla de 5 minutos','Uso de arnés en trabajos de altura, losa sector A','u6','Asistieron 14 trabajadores','Cerrado'],['2026-11-24','Calidad','No conformidad','Recubrimiento del acero menor a 4 cm en la columna C-4','u9','Corregir antes del colado','Abierto'],['2026-11-22','Seguridad','Inspección','Andamio sin rodapié en el eje C','u6','Instalar rodapiés antes del lunes','En seguimiento'],['2026-11-21','Calidad','Ensayo de laboratorio','Cilindros de concreto de columnas del eje B a 28 días','u9','Resistencia de 3,150 psi, cumple','Cerrado'],['2026-11-18','Ambiental','Inspección','Escombro acopiado fuera del área autorizada','u7','Trasladar al botadero municipal autorizado','Abierto'],['2026-11-20','Ambiental','Monitoreo','Control de polvo con riego de calles internas','u7','Riego dos veces al día, bitácora al día','Cerrado'],['2026-11-15','Social','Queja o reclamo','Vecinos reportan ruido después de las 6 p. m.','u3','Horario de colado limitado de 6 a. m. a 5 p. m.','En seguimiento'],['2026-11-12','Seguridad','Capacitación','Primeros auxilios y uso de extintores','u6','22 trabajadores capacitados','Cerrado'],['2026-11-05','Social','Reunión comunitaria','Reunión con el patronato sobre la ruta de volquetas','u3','Acta firmada y ruta acordada','Cerrado'],['2026-10-30','Seguridad','Accidente','Corte leve en la mano de un ayudante al cortar varilla','u4','Atención en clínica y refuerzo del uso de guantes','Cerrado'],['2026-08-10','Ambiental','Permiso o licencia','Licencia ambiental del proyecto','u1','Vigente, renovar en agosto de 2027','Cerrado']]);
+  d1.planillas=[['16 al 31 oct 2026',13,4],['1 al 15 nov 2026',12,6]].flatMap(([per,dias,he])=>d1.personal.map((e,i)=>({id:nid++,per,emp:e.id,dias:i%3?dias:dias-1,he:i%2?he:0})));
+  const d2={
+    presupuesto:P('presupuesto',[['01.01','Movimiento de tierra y terraza','Equipo','m³',2400,190],['02.01','Estructura metálica de techo','Subcontratos','m²',3200,1350],['03.01','Piso de concreto industrial 15 cm','Materiales','m²',3200,820],['04.01','Dirección de obra','Indirectos','mes',5,70000]]),
+    costos:P('costos',[['2026-11-05','Equipo','Tractor y compactadora, 60 h','Alquiladora de equipo',96000],['2026-11-20','Subcontratos','Anticipo estructura metálica, 20 %','Taller de estructuras',864000]]),
+    cronograma:P('cronograma',[['B1','Movimiento de tierra','2026-11-02','2026-12-05',55,''],['B2','Cimentación','2026-12-06','2027-01-10',0,'B1'],['B3','Estructura metálica','2027-01-11','2027-03-15',0,'B2']]),
+    personal:P('personal',[['Ramón Velásquez','Maestro de obra','0501-1980-02218',880,'2026-11-01'],['Elvin Paz','Operador','0501-1992-05573',600,'2026-11-01'],['Cristian Bonilla','Ayudante','0501-2000-01148',380,'2026-11-02']]),
+    materiales:P('materiales',[['Cemento gris, bolsa 42.5 kg','bolsa',600,120,235],['Material selecto','m³',1500,1320,310],['Malla electrosoldada 6x6','lámina',400,0,1150]]),
+    estimaciones:P('estimaciones',[['EST-01','2 al 25 nov 2026',540000,5,0,'Borrador']]),
+    cambios:P('cambios',[['OC-01','Muro de contención en lindero norte',212000,10,'Pendiente']]),
+    trabajos:P('trabajos',[['OT-001','Compactación de terraza por capas','u3','2026-11-20','En proceso']])};
+  d2.documentos=[DOC('Plano','A-100','Planta de conjunto de la bodega','Arquitectura',[['2026-10-28','Carlos Mejía','Emisión para construcción']]),DOC('Oficio','OF-2026-020','Orden de inicio','General',[['2026-11-01','Daryela López','Firmada por el cliente']])];
+  d1.solicitudes=P('solicitudes',[['SC-021','2026-11-20','Cemento gris, bolsa 42.5 kg',400,'bolsa','u4','Columnas y losa, sector B','2026-11-27','Ordenada'],['SC-022','2026-11-23','Varilla 3/8" grado 60',600,'varilla','u4','Paredes nivel 1','2026-11-30','Aprobada'],['SC-023','2026-11-25','Tubo PVC 4" sanitario',60,'unidad','u4','Red sanitaria','2026-12-05','Pendiente'],['SC-024','2026-11-26','Arnés de seguridad con línea de vida',10,'unidad','u6','Trabajos en altura','2026-11-28','Pendiente']]);
+  d1.ordenes=P('ordenes',[['OCM-0105','2026-11-12','SC-019','Ferretería de la zona','Alambre de amarre',300,'lb',22,'Recibida'],['OCM-0108','2026-11-21','SC-021','Distribuidora de cemento','Cemento gris, bolsa 42.5 kg',400,'bolsa',235,'Emitida']]);d1.ordenes[0].rec=1;
+  d1.submittals=P('submittals',[['SUB-001',1,'2026-09-02','Estructural','Plano de taller','Despiece de acero de columnas','u4','u8','2026-09-09','Aprobado','Sin comentarios'],['SUB-004',1,'2026-11-10','Arquitectura','Muestra','Porcelanato de 60 x 60 cm para sala y comedor','u5','u8','2026-11-17','Aprobado con observaciones','Usar junta de 2 mm color gris'],['SUB-006',1,'2026-11-19','Hidrosanitario','Ficha técnica','Bomba sumergible de 1.5 HP para cisterna','u4','u3','2026-11-26','Revisar y reenviar','Falta la curva de rendimiento'],['SUB-007',1,'2026-11-18','Eléctrico','Ficha técnica','Tablero principal de 42 espacios','u4','u3','2026-11-25','En revisión',''],['SUB-008',2,'2026-11-25','Estructural','Certificado','Certificado de calidad del acero grado 60, lote 118','u9','u3','2026-12-02','En revisión','']]);
+  d2.submittals=P('submittals',[['SUB-001',1,'2026-11-20','Estructural','Plano de taller','Conexiones de la estructura metálica de techo','u3','u8','2026-11-30','En revisión','']]);
+  d1.caja=P('caja',[['2026-11-18','Gasto','F-001-0004521','Ferretería de la zona','Discos de corte y brocas','Materiales',1250,'u4','Liquidado'],['2026-11-19','Gasto','R-118','Transporte local','Flete de arena, un viaje','Equipo',1800,'u4','Liquidado'],['2026-11-20','Reposición','','Oficina central','Reposición del fondo','Indirectos',3050,'u5','Liquidado'],['2026-11-22','Gasto','F-002-0012877','Distribuidora de agua','Agua purificada para el personal','Indirectos',640,'u5','Pendiente de liquidar'],['2026-11-24','Gasto','F-001-0004630','Ferretería de la zona','Candados y cadena para la bodega','Materiales',980,'u5','Pendiente de liquidar'],['2026-11-25','Gasto','R-121','Taller mecánico','Reparación de la mezcladora','Equipo',2300,'u4','Pendiente de liquidar'],['2026-11-26','Gasto','F-003-0000981','Papelería','Bitácora y papelería de obra','Indirectos',415,'u5','Pendiente de liquidar']]);
+  d1.bitacora=P('bitacora',[['2026-11-26','Soleado',0,24,'Mezcladora, vibrador, andamios','Armado de 6 columnas del eje C. Levantado de pared de bloque en el sector B, 45 m². Tubería eléctrica en la losa del sector A.','Sin incidentes. Charla de 5 minutos sobre uso de arnés.','Supervisión del cliente','u4',null],['2026-11-25','Lluvia ligera',2,22,'Mezcladora, vibrador','Colado de 4 columnas del eje B, 3.2 m³. Levantado de pared de bloque, 30 m².','Se suspendió el colado 2 horas por lluvia.','','u4',null],['2026-11-24','Nublado',0,23,'Mezcladora, andamios','Encofrado de vigas del sector B. Acarreo de bloque.','No conformidad en el recubrimiento de la columna C-4, ver Calidad.','Ingeniero de calidad','u4',null],['2026-11-23','Lluvia fuerte',5,15,'Cortadora de varilla','Corte y doblado de acero bajo techo.','Se perdieron 5 horas por lluvia fuerte.','','u4',null],['2026-11-21','Soleado',0,24,'Mezcladora, vibrador','Armado de columnas del eje B. Toma de cilindros de concreto.','','Laboratorio de materiales','u9',null]]);
+  d1.fichas=P('fichas',[['FT-001','Cemento gris, bolsa 42.5 kg','Fabricante nacional','Tipo GU, ASTM C1157','Estructural','Resistencia a 28 días de 28 MPa o más','','Vigente',null],['FT-002','Varilla corrugada grado 60','Acería regional','ASTM A615 grado 60','Estructural','Fluencia de 420 MPa','','Vigente',null],['FT-003','Porcelanato de 60 x 60 cm','Importador de acabados','Rectificado, mate','Arquitectura','Absorción menor a 0.5 %, PEI 4','SUB-004','Vigente',null],['FT-004','Bomba sumergible de 1.5 HP','Proveedor de bombas','1.5 HP, 220 V','Hidrosanitario','Caudal de 120 L/min a 25 m','SUB-006','En revisión',null],['FT-005','Tablero principal de 42 espacios','Proveedor eléctrico','240/120 V, 225 A','Eléctrico','Barras de cobre, gabinete NEMA 1','SUB-007','En revisión',null],['FT-006','Arnés de seguridad de cuerpo completo','Proveedor de EPP','ANSI Z359.11','General','Con línea de vida y absorbedor de impacto','','Vigente',null]]);
+  d2.bitacora=P('bitacora',[['2026-11-26','Soleado',0,9,'Tractor, compactadora','Compactación de la terraza, capa 4.','','','u3',null]]);
+  d2.fichas=P('fichas',[['FT-001','Lámina de techo metálica calibre 26','Proveedor de techos','Calibre 26, prepintada','Estructural','Traslape mínimo de 15 cm','SUB-001','En revisión',null]]);
+  d2.caja=P('caja',[['2026-11-21','Gasto','F-010-0000321','Ferretería local','Cinta de precaución y conos','Indirectos',35,'u3','Pendiente de liquidar']]);
+  d2.solicitudes=P('solicitudes',[['SC-003','2026-11-24','Malla electrosoldada 6x6',200,'lámina','u3','Piso industrial','2026-12-08','Pendiente']]);d2.ordenes=[];
+  d2.ambiental=P('ambiental',[['2026-11-19','Seguridad','Inspección','Falta señalización en la zona de maquinaria','u6','Colocar conos y rótulos de peligro','En seguimiento']]);
+  d2.planillas=d2.personal.map(e=>({id:nid++,per:'1 al 15 nov 2026',emp:e.id,dias:12,he:2}));
+  scaleMoney(d2,1/26.2);
+  return {users,roles,projects,perms,data:{p1:d1,p2:d2},log:[{t:'2026-11-25 16:40',u:'Carlos Mejía',a:'Aprobó OC-01 en Residencial Las Lomas'},{t:'2026-11-25 10:12',u:'Luis Flores',a:'Registró salida de 120 bolsas de cemento'}],nid};
+}
+const KEY='pmts-prototipo-v8';
+function scaleMoney(d,f){MODS.forEach(m=>m.f.filter(x=>x.t==='money').forEach(x=>(d[m.id]||[]).forEach(r=>r[x.k]=Math.round(r[x.k]*f*100)/100)))}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.data)S=seed();
+else{const miss=S.projects.some(p=>S.data[p.id]&&MODS.some(m=>m.f.length&&!S.data[p.id][m.id]));if(miss){const keep=nid;const F=seed();nid=Math.max(keep,F.nid,S.nid||0);S.projects.forEach(p=>{const fp=F.projects.find(x=>x.id===p.id);if(p.caja==null)p.caja=fp?fp.caja:0;const dd=S.data[p.id];if(dd)MODS.forEach(m=>{if(m.f.length&&!dd[m.id])dd[m.id]=(F.data[p.id]||{})[m.id]||[]})});Object.keys(S.perms).forEach(r=>MODS.forEach(m=>{if(S.perms[r][m.id]==null)S.perms[r][m.id]=(F.perms[r]||{})[m.id]||0}));S.nid=nid}}
+nid=S.nid||nid;
+const save=()=>{S.nid=nid;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let me=null,view='panel';const tabSel={};
+try{const u=localStorage.getItem(KEY+'-me');me=S.users.find(x=>x.id===u)||null}catch(e){}
+const lvl=mod=>{if(!me)return 0;const r=myRole();return r==='admin'?3:r?(S.perms[r]||{})[mod]||0:0};
+const D=()=>S.data[pid];
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
+const log=a=>{const n=new Date();S.log.unshift({t:n.toISOString().slice(0,16).replace('T',' '),u:me.name,a});S.log=S.log.slice(0,60)};
+const pname=()=>S.projects.find(p=>p.id===pid)?.name||'';
+const myProjects=()=>me.admin?S.projects:S.projects.filter(p=>(me.asg||{})[p.id]);
+const rowsOf=m=>{const r=D()[m.id]||[];return m.filter?m.filter(r,me):r};
+const refLabel=(f,v)=>{const list=f.src==='users'?S.users:D()[f.src]||[];const x=list.find(o=>o.id==v);return x?x[f.lab]:'(sin asignar)'};
+const chip=v=>`<span class="chip ${esc(String(v).replace(/ /g,'-'))}">${esc(v)}</span>`;
+function cell(f,r){const v=r[f.k];
+  if(f.t==='money')return L(v);if(f.t==='num')return NUM(v);if(f.t==='date')return esc(fdate(v));if(f.t==='ref')return esc(refLabel(f,v));if(f.t==='file')return v?fileBtn(v):'<span class="mut">Sin archivo</span>';if(f.k==='est')return chip(v);return esc(v)}
+function totals(){const d=D(),real={},bud={};CATS.forEach(c=>{real[c]=0;bud[c]=0});
+  d.presupuesto.forEach(r=>bud[r.cat]+=r.cant*r.pu);
+  d.costos.forEach(r=>real[r.cat]+=+r.monto);
+  (d.caja||[]).filter(r=>r.tipo==='Gasto').forEach(r=>real[r.cat]+=+r.monto);
+  d.materiales.forEach(r=>real.Materiales+=r.sal*r.cu);
+  d.planillas.forEach(r=>real['Mano de obra']+=bruto(r,d));
+  const base=Object.values(bud).reduce((a,b)=>a+b,0),oc=d.cambios.filter(r=>r.est==='Aprobada').reduce((a,r)=>a+ +r.monto,0);
+  const cr=d.cronograma,dur=cr.reduce((a,r)=>a+days(r.ini,r.fin),0),av=dur?cr.reduce((a,r)=>a+days(r.ini,r.fin)*r.av,0)/dur:0;
+  const cob=d.estimaciones.filter(r=>r.est==='Aprobada'||r.est==='Pagada').reduce((a,r)=>a+(r.eje*(1-r.ret/100)-r.amo),0);
+  return {real,bud,base,oc,contrato:base+oc,costo:Object.values(real).reduce((a,b)=>a+b,0),av,cob}}
+const dn=x=>Math.round(Date.parse(x+'T00:00:00Z')/864e5);
+const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
+const planPct=r=>{const T=dn(TODAY),a=dn(r.ini),b=dn(r.fin);return Math.max(0,Math.min(100,(T-a+1)/(b-a+1)*100))};
+let simSel=new Set();const FCM={};
+function net(rows){const by={};rows.forEach(r=>{const k=String(r.cod||'').trim().toUpperCase();if(k)by[k]=r});
+  const pr=r=>String(r.pred||'').split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(x=>by[x]&&by[x]!==r).map(x=>by[x]);
+  const order=[],seen=new Set(),stk=new Set(),visit=r=>{if(seen.has(r)||stk.has(r))return;stk.add(r);pr(r).forEach(visit);stk.delete(r);seen.add(r);order.push(r)};
+  rows.forEach(visit);const succ=new Map(rows.map(r=>[r,[]]));order.forEach(r=>pr(r).forEach(p=>succ.get(p).push(r)));return {order,pr,succ}}
+function back(N,M,end){[...N.order].reverse().forEach(r=>{const x=M.get(r),s=N.succ.get(r);x.lf=s.length?Math.min(...s.map(q=>M.get(q).es-1)):end;x.fl=x.lf-x.ef;x.crit=x.fl<=0})}
+function fc(rows,cut){cut=cut||{};const key=rows.map(r=>[r.id,r.cod,r.ini,r.fin,r.av,r.pred].join('|')).join(';')+'#'+JSON.stringify(cut);if(FCM.k===key)return FCM.v;
+  const N=net(rows),T=dn(TODAY),P=new Map(),F=new Map();
+  N.order.forEach(r=>{const du=dn(r.fin)-dn(r.ini)+1,es=Math.max(dn(r.ini),...N.pr(r).map(p=>P.get(p).ef+1));P.set(r,{es,ef:es+du-1,du})});
+  const pend=rows.length?Math.max(...N.order.map(r=>P.get(r).ef)):T;back(N,P,pend);
+  N.order.forEach(r=>{const du=P.get(r).du,av=+r.av||0,c=cut[r.id]||0,ps=Math.max(dn(r.ini),...N.pr(r).map(p=>F.get(p).ef+1));let es,ef;
+    if(av>=100){es=dn(r.ini);ef=Math.min(dn(r.fin),T)}
+    else if(av>0){es=dn(r.ini);const el=Math.max(1,T-es+1),rem=Math.ceil((100-av)/(av/el));ef=T+Math.max(1,rem-c)}
+    else{es=Math.max(ps,T+1);ef=es+Math.max(1,du-c)-1}
+    F.set(r,{es,ef,rem:av>=100?0:ef-Math.max(es,T+1)+1,du})});
+  const fend=rows.length?Math.max(...N.order.map(r=>F.get(r).ef)):T;back(N,F,fend);
+  const v={N,P,F,pend,fend,gap:fend-pend};FCM.k=key;FCM.v=v;return v}
+function progPct(rows){const tot=rows.reduce((a,r)=>a+days(r.ini,r.fin),0);return tot?rows.reduce((a,r)=>a+days(r.ini,r.fin)*planPct(r),0)/tot:0}
+function realPct(rows){const tot=rows.reduce((a,r)=>a+days(r.ini,r.fin),0);return tot?rows.reduce((a,r)=>a+days(r.ini,r.fin)*(+r.av||0),0)/tot:0}
+function crewCost(){const p=D().personal||[];return p.length?p.reduce((a,x)=>a+ +x.salario,0)/p.length*3:0}
+function options(rows,base){const out=[],cc=crewCost();
+  base.N.order.forEach(r=>{const x=base.F.get(r);if(!x.crit||!x.rem||(+r.av||0)>=100)return;const R=x.rem;
+    const add=(k,t,dsc,s,cost)=>{s=Math.min(s,R-1);if(s>=1)out.push({id:r.id+':'+k,rid:r.id,act:r.act,cod:r.cod,t,dsc,s,cost})};
+    add('cuad','Agregar una cuadrilla',`Una cuadrilla más de 3 personas durante el resto de la actividad (${R} días).`,Math.round(R*.3),cc*(R-Math.round(R*.3)));
+    add('extra','Horas extra',`2 horas extra diarias al 125 % para la cuadrilla actual.`,Math.round(R*.2),cc/8*2*1.25*(R-Math.round(R*.2)));
+    const sc=base.N.succ.get(r).find(q=>base.F.get(q).crit&&!(+q.av));
+    if(sc)add('tras','Traslapar con la siguiente',`Iniciar "${sc.act}" cuando esta actividad lleve el 75 %. No cuesta más, pero exige más coordinación y hay riesgo de retrabajo.`,Math.round(Math.min(R,base.F.get(sc).du)*.25),0)});
+  return out.sort((a,b)=>(a.cost/a.s)-(b.cost/b.s))}
+function critView(rows){if(!rows.length)return '';
+  const base=fc(rows),opts=options(rows,base);simSel=new Set([...simSel].filter(id=>opts.some(o=>o.id===id)));
+  const cut={};opts.filter(o=>simSel.has(o.id)).forEach(o=>cut[o.rid]=(cut[o.rid]||0)+o.s);
+  const sim=simSel.size?fc(rows,cut):null,simCost=opts.filter(o=>simSel.has(o.id)).reduce((a,o)=>a+o.cost,0);
+  const path=base.N.order.filter(r=>base.F.get(r).crit),pg=progPct(rows),rl=realPct(rows),gap=base.gap;
+  const fd=n=>fdate(dstr(n)),gapTxt=g=>g>0?`${g} día${g===1?'':'s'} de atraso`:g<0?`${-g} días adelantado`:'A tiempo';
+  return `<div class="kpis"><div class="kpi"><small>Avance real contra programado</small><b>${NUM(rl)} % / ${NUM(pg)} %</b><span class="${rl<pg-1?'warn':''}">${rl<pg-1?NUM(pg-rl)+' puntos por debajo de lo programado':'según lo programado'}</span></div>
+  <div class="kpi"><small>Fin programado</small><b>${fd(base.pend)}</b><span>según fechas y predecesoras</span></div>
+  <div class="kpi"><small>Fin proyectado con el avance real</small><b>${fd(base.fend)}</b><span class="${gap>0?'warn':''}">${gapTxt(gap)}</span></div>
+  <div class="kpi"><small>Ruta crítica actual</small><b>${path.length} actividades</b><span>${path.map(r=>esc(r.cod)).join(' → ')}</span></div></div>
+  <div class="grid2" style="margin-bottom:24px"><div class="panel"><h3>Avance real contra programado</h3><p>Programado = lo que debía llevar cada actividad hoy según sus fechas.</p><div class="legend"><span><i style="background:color-mix(in srgb,var(--mut) 40%,transparent)"></i>Programado</span><span><i style="background:var(--acc)"></i>Real</span><span><i style="background:var(--red)"></i>Real por debajo</span></div>
+  <div class="bars">${rows.filter(r=>dn(r.ini)<=dn(TODAY)||+r.av>0).map(r=>{const p=planPct(r),a=+r.av||0,lo=a<p-1;return `<div class="row"><div class="lab">${esc(r.cod)} ${esc(r.act)}</div><div><div class="bar b" style="width:${Math.max(.5,p)}%"></div><div class="bar r${lo?' over':''}" style="width:${Math.max(.5,a)}%;margin-top:3px"></div></div><div class="vals">programado ${NUM(p)} % · real ${NUM(a)} %${lo?` · atraso ${NUM(p-a)} puntos`:''}</div></div>`}).join('')}</div></div>
+  <div class="panel"><h3>Curva S del proyecto</h3><p>Avance acumulado programado y el punto de avance real de hoy.</p><div class="fig" id="scurve" style="min-height:280px"></div></div></div>
+  <div class="panel" style="margin-bottom:24px"><h3>Cronograma y ruta crítica</h3><p>En rojo, las actividades de la ruta crítica actual: si se atrasan, se atrasa la entrega. La holgura indica cuántos días puede atrasarse una actividad sin afectar el fin.</p><div class="legend" style="margin-bottom:8px"><span><i style="background:var(--red)"></i>Ruta crítica</span><span><i style="background:var(--acc)"></i>Con holgura</span></div>${gantt(rows,new Set(path))}</div>
+  <div class="panel" style="margin-bottom:24px"><h3>${gap>0?`Opciones para reducir la brecha de ${gap} días`:'Opciones para ganar margen'}</h3><p>Opciones sobre las actividades críticas pendientes, ordenadas de menor a mayor costo por día ganado. Marque las que quiera simular. Las cifras son estimaciones del prototipo: una cuadrilla rinde un 30 % más y las horas extra un 20 %.</p>
+  ${opts.length?`<ul class="pend">${opts.map(o=>`<li><input type="checkbox" id="sim-${esc(o.id)}" data-sim="${esc(o.id)}"${simSel.has(o.id)?' checked':''} style="width:22px;min-height:22px;flex:none"><div><label for="sim-${esc(o.id)}"><b>${esc(o.t)}</b> en ${esc(o.cod)} ${esc(o.act)}</label><small>${esc(o.dsc)}</small></div><span class="chip Aprobado">−${o.s} días</span><span class="n" style="min-width:8em;text-align:right">${o.cost?L(o.cost):'Sin costo'}</span></li>`).join('')}</ul>
+  <div class="lock" style="margin:16px 0 0">${sim?`Con ${simSel.size} ${simSel.size===1?'opción':'opciones'}: fin proyectado <b>${fd(sim.fend)}</b>, ${sim.gap>0?`quedan <b>${sim.gap} días</b> de atraso`:'<b>se recupera la fecha de entrega</b>'} (${base.fend-sim.fend} días ganados). Costo adicional estimado: <b>${L(simCost)}</b>.${sim.N.order.some(r=>sim.F.get(r).crit&&!base.F.get(r).crit)?' Ojo: la ruta crítica cambió, revise las nuevas actividades en rojo.':''}`:'Marque una o más opciones para ver el nuevo fin proyectado y el costo.'}</div>`:'<p class="mut">No hay actividades críticas pendientes.</p>'}</div>`}
+function drawS(){const s=$('#scurve');if(!s)return;const rows=D().cronograma||[];if(!rows.length)return;
+  const a=Math.min(...rows.map(r=>dn(r.ini))),b=Math.max(...rows.map(r=>dn(r.fin))),tot=rows.reduce((x,r)=>x+days(r.ini,r.fin),0);
+  const at=t=>rows.reduce((x,r)=>{const i=dn(r.ini),f=dn(r.fin);return x+(f-i+1)*Math.max(0,Math.min(1,(t-i+1)/(f-i+1)))},0)/tot*100;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight||280,ml=40,mr=16,mt=14,mb=28,X=t=>ml+(t-a)/(b-a||1)*(W-ml-mr),Y=v=>mt+(1-v/100)*(H-mt-mb);
+    const step=Math.max(1,Math.round((b-a)/120)),pts=[];for(let t=a;t<=b;t+=step)pts.push(`${X(t).toFixed(1)},${Y(at(t)).toFixed(1)}`);pts.push(`${X(b)},${Y(100)}`);
+    const T=dn(TODAY),rl=realPct(rows),pg=at(T),months=[];let m=new Date(a*864e5);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()+1);while(m/864e5<b){months.push(Math.round(m/864e5));m.setUTCMonth(m.getUTCMonth()+1)}
+    const skip=W<520?3:months.length>8?2:1;
+    s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Curva S: programado ${NUM(pg)} %, real ${NUM(rl)} % al ${fdate(TODAY)}">
+    ${[0,25,50,75,100].map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v} %</text>`).join('')}
+    ${months.map((t,i)=>i%skip?'':`<text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${new Date(t*864e5).toLocaleDateString('es-HN',{month:'short',timeZone:'UTC'})}</text>`).join('')}
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--mut)" stroke-width="2"/>
+    ${T>=a&&T<=b?`<line x1="${X(T)}" x2="${X(T)}" y1="${mt}" y2="${H-mb}" stroke="var(--red)" stroke-dasharray="3 3"/><line x1="${X(T)}" x2="${X(T)}" y1="${Y(pg)}" y2="${Y(rl)}" stroke="var(--red)" stroke-width="2"/><circle cx="${X(T)}" cy="${Y(pg)}" r="4" fill="var(--mut)"/><circle cx="${X(T)}" cy="${Y(rl)}" r="5" fill="var(--acc)"/>
+    <text x="${X(T)+8}" y="${Y(rl)+4}" font-size="13" fill="var(--acc)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">Real ${NUM(rl)} %</text><text x="${X(T)+8}" y="${Y(pg)-6}" font-size="13" fill="var(--mut)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">Programado ${NUM(pg)} %</text>`:''}</svg>`};
+  if(window.ResizeObserver){if(drawS.ro)drawS.ro.disconnect();drawS.ro=new ResizeObserver(draw);drawS.ro.observe(s)}draw()}
+
+function gantt(rows,crit){if(!rows.length)return '<p class="empty">Sin actividades.</p>';
+  const t0=Math.min(...rows.map(r=>+new Date(r.ini))),t1=Math.max(...rows.map(r=>+new Date(r.fin)))+864e5,span=t1-t0,pc=t=>(t-t0)/span*100;
+  const months=[];let m=new Date(t0);m.setDate(1);m.setMonth(m.getMonth()+1);while(+m<t1){months.push(m);m=new Date(m);m.setMonth(m.getMonth()+1)}
+  const td=pc(+new Date(TODAY));
+  return `<div class="gmonths"><div></div><div>${months.map((x,i)=>i%(months.length>6?2:1)?'':`<span style="left:${pc(+x)}%">${x.toLocaleDateString('es-HN',{month:'short',year:'2-digit'})}</span>`).join('')}</div></div>
+  <div class="gantt">${rows.map(r=>{const l=pc(+new Date(r.ini)),w=pc(+new Date(r.fin)+864e5)-l;return `<div class="g"><div class="nm">${esc(r.act)}</div><div class="track"><div class="t${crit&&crit.has(r)?' crit':''}" style="left:${l}%;width:${w}%"><u style="width:${Math.min(100,+r.av||0)}%"></u></div><span class="pc" style="left:${Math.min(l+w,88)}%">${NUM(r.av)} %</span>${td>=0&&td<=100?`<div class="today" style="left:${td}%"></div>`:''}</div></div>`}).join('')}</div>`}
+function panel(){const T=totals(),d=D(),k=[];
+  if(lvl('presupuesto'))k.push(['Monto del contrato',LM(T.contrato),(proj().mon&&proj().mon!=='HNL'?`equivale a ${LH(T.contrato*proj().tc).replace(/\.\d\d$/,'')} · `:'')+(T.oc?`incluye ${LM(T.oc)} en órdenes de cambio`:'sin órdenes de cambio aprobadas')]);
+  if(lvl('costos'))k.push(['Costo real a la fecha',LM(T.costo),lvl('presupuesto')?`${NUM(T.costo/T.contrato*100)} % del contrato`:'equipo, materiales, planilla y otros']);
+  if(lvl('cronograma')){const g=fc(d.cronograma).gap,pg=progPct(d.cronograma);k.push(['Avance real / programado',`${NUM(T.av)} % / ${NUM(pg)} %`,`${d.cronograma.filter(r=>r.av>=100).length} de ${d.cronograma.length} actividades terminadas`]);k.push(['Brecha del cronograma',g>0?`${g} días`:'A tiempo',g>0?`fin proyectado ${fdate(dstr(fc(d.cronograma).fend))}`:'según la ruta crítica'])}
+  if(lvl('estimaciones'))k.push(['Estimado aprobado',LM(T.cob),`${rowsOf(M('estimaciones')).length} estimaciones visibles`]);
+  if(lvl('materiales')){const low=d.materiales.filter(r=>(r.ent-r.sal)<r.ent*.12).length;k.push(['Materiales por reponer',String(low),'existencias bajo el 12 %'])}
+  if(lvl('trabajos')){const ot=rowsOf(M('trabajos')).filter(r=>r.est!=='Terminada');k.push(['Órdenes de trabajo abiertas',String(ot.length),ot.length?'la más reciente: '+ot[ot.length-1].num:'todo al día'])}
+  if(lvl('bitacora')){const b=(d.bitacora||[]).slice().sort((a,c)=>c.fecha.localeCompare(a.fecha))[0];k.push(['Bitácora diaria',b?fdate(b.fecha):'Sin registros',b?`${NUM(b.pers)} personas · ${b.clima.toLowerCase()}${+b.hl?` · ${NUM(b.hl)} h perdidas`:''}`:'registre el día de hoy'])}
+  if(lvl('caja')){const c=cajaSum();k.push(['Saldo de caja chica',L(c.saldo),c.pct<20?'por debajo del 20 %: solicite reposición':`${NUM(c.pct)} % del fondo · ${L(c.pend)} por liquidar`])}
+  if(lvl('ordenes')){const oo=(d.ordenes||[]).filter(r=>r.est==='Emitida'||r.est==='Recibida parcial');k.push(['Compras por recibir',String(oo.length),oo.length?LM(oo.reduce((a,r)=>a+r.cant*r.pu*1.15,0))+' con ISV':'nada pendiente'])}
+  if(lvl('ambiental')){const A=d.ambiental||[],acc=A.filter(r=>r.tipo==='Accidente').map(r=>r.fecha).sort().pop(),start=d.cronograma.map(r=>r.ini).sort()[0]||TODAY,op=A.filter(r=>r.est!=='Cerrado').length;k.push(['Días sin accidentes',String(Math.max(0,days(acc||start,TODAY)-1)),`${op} hallazgo${op===1?'':'s'} abierto${op===1?'':'s'} en ambiental, seguridad, social y calidad`])}
+  if(lvl('documentos')){const pl=docRows().filter(d=>d.tipo==='Plano'),last=pl.map(d=>({d,v:d.revs[d.revs.length-1]})).sort((a,b)=>a.v.fecha<b.v.fecha?1:-1)[0];k.push(['Planos vigentes',String(pl.length),last?`último: ${last.d.codigo} rev. ${last.v.rev}`:'sin planos'])}
+  const blocks=[];
+  if(lvl('presupuesto')&&lvl('costos')){const mx=Math.max(...CATS.map(c=>Math.max(T.bud[c],T.real[c])))||1;
+    blocks.push(`<div class="panel"><h3>${T.costo>T.contrato*T.av/100?'El costo va por delante del avance':'El costo va de acuerdo al avance'}</h3><p>Presupuesto contra costo real por categoría. Se ha gastado el ${NUM(T.costo/T.base*100)} % del presupuesto con un ${NUM(T.av)} % de avance.</p>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--mut) 40%,transparent)"></i>Presupuesto</span><span><i style="background:var(--acc)"></i>Costo real</span><span><i style="background:var(--red)"></i>Real sobre presupuesto</span></div>
+    <div class="bars">${CATS.map(c=>`<div class="row"><div class="lab">${c}</div><div><div class="bar b" style="width:${T.bud[c]/mx*100}%"></div><div class="bar r${T.real[c]>T.bud[c]?' over':''}" style="width:${Math.max(.5,T.real[c]/mx*100)}%;margin-top:3px"></div></div><div class="vals">${LM(T.bud[c])} · real ${LM(T.real[c])}</div></div>`).join('')}</div></div>`)}
+  if(lvl('cronograma'))blocks.push(`<div class="panel"><h3>Cronograma</h3><p>Barra azul = avance de cada actividad. Línea roja = hoy, ${fdate(TODAY)}.</p>${gantt(d.cronograma,new Set(fc(d.cronograma).N.order.filter(r=>fc(d.cronograma).F.get(r).crit)))}</div>`);
+  const pend=[];['estimaciones','cambios','solicitudes','submittals'].forEach(id=>{const m=M(id);if(lvl(id)>=3)rowsOf(m).filter(r=>r.est===m.flow).forEach(r=>pend.push([m,r]))});
+  if(pend.length)blocks.push(`<div class="panel"><h3>Esperan su aprobación</h3><p>Solo los cargos con permiso de aprobar ven esta lista.</p><ul class="pend">${pend.map(([m,r])=>`<li><div><b>${esc(r.num)}</b> ${esc(r.desc||r.per)}<small>${m.n} · ${m.id==='cambios'?L(r.monto):m.id==='solicitudes'?esc(NUM(r.cant)+' '+r.un):m.id==='submittals'?esc(r.tipo+' · rev. '+r.rev):L(r.eje)}</small></div><button class="sm pri" data-ap="${m.id}:${r.id}:1">Aprobar</button>${m.apv?`<button class="sm" data-ap="${m.id}:${r.id}:2">Con observaciones</button>`:''}${m.id!=='estimaciones'?`<button class="sm danger" data-ap="${m.id}:${r.id}:0">Rechazar</button>`:''}</li>`).join('')}</ul></div>`);
+
+  return `<div class="head"><div><h1>${esc(pname())}</h1><p>Resumen del proyecto según su cargo en esta obra: ${esc(RN(myRole()))}. Solo aparecen las cifras de los módulos que usted puede ver. Moneda del proyecto: ${CUR[proj().mon||'HNL'].n} (${esc(sym())})${proj().mon&&proj().mon!=='HNL'?`, tasa ${LH(proj().tc)} por ${esc(sym())}`:''}.</p></div></div>
+  <div class="kpis">${k.map(([a,b,c])=>`<div class="kpi"><small>${a}</small><b>${b}</b><span>${esc(c)}</span></div>`).join('')}</div>
+  <div class="grid2">${blocks.join('')||'<div class="panel"><h3>Sin resumen para este cargo</h3><p>Use los módulos del menú.</p></div>'}</div>`}
+const canEditRow=(m,r)=>{const L2=lvl(m.id);return L2>=3||(L2>=2&&!(m.f.find(f=>f.ap)?.ap||[]).includes(r.est))};
+function modView(m){const L2=lvl(m.id),d=D(),tf=m.tabs&&m.f.find(f=>f.k===m.tabs),ts=tabSel[m.id]||'Todos',rows=rowsOf(m).filter(r=>!tf||ts==='Todos'||r[m.tabs]===ts).sort((a,b)=>m.sort?String(b[m.sort]).localeCompare(String(a[m.sort])):0),cols=[...m.f,...(m.c||[])];
+  const canEdit=r=>canEditRow(m,r);
+  const sums=cols.map(c=>c.sum?rows.reduce((a,r)=>a+(c.f?c.f(r,d):+r[c.k]||0),0):null);
+  const note=L2===1?'<div class="lock">Su cargo puede ver este módulo pero no modificarlo.</div>':m.flow&&L2===2?'<div class="lock">Puede registrar y editar. Aprobar o rechazar le corresponde a un cargo con permiso de aprobación.</div>':'';
+  return `<div class="head"><div><h1>${m.n}</h1><p>${m.d}</p></div><div class="hbtn">${m.id==='cronograma'?`<button class="sm" data-pjout>Descargar para Project</button>${L2>=2?'<button class="sm" data-pjin>Subir de Project</button>':''}`:''}<button class="sm" data-xout="${m.id}">Descargar Excel</button>${L2>=2?`<button class="sm" data-xin="${m.id}">Subir Excel</button><button class="pri" data-new="${m.id}">Agregar registro</button>`:''}</div></div>${note}${tf?`<div class="tools"><div class="tabs">${['Todos',...tf.o].map(t=>`<button class="sm${t===ts?' on':''}" data-mtab="${m.id}:${t}">${t}</button>`).join('')}</div></div>`:''}
+  ${m.id==='cronograma'?critView(rows):m.id==='caja'?cajaView():''}
+  ${rows.length?`<div class="scroll"><table><thead><tr>${cols.map(c=>`<th class="${c.t==='money'||c.t==='num'?'n':''}">${c.n}</th>`).join('')}${L2>=2?'<th></th>':''}</tr></thead><tbody>
+  ${rows.map(r=>`<tr>${cols.map(c=>{const v=c.f?c.f(r,d):null;const n=c.t==='money'||c.t==='num';return `<td class="${n?'n':''}${c.w?' w':''}${c.warn&&c.warn(r)?' warn':''}">${c.f?(c.t==='money'?L(v):c.t==='txt'?esc(v):NUM(v)):cell(c,r)}</td>`}).join('')}
+  ${L2>=2?`<td class="act">${m.flow&&L2>=3&&r.est===m.flow?`<button class="sm pri" data-ap="${m.id}:${r.id}:1">Aprobar</button>${m.apv?`<button class="sm" data-ap="${m.id}:${r.id}:2">Con observaciones</button>`:''}${m.id!=='estimaciones'?`<button class="sm danger" data-ap="${m.id}:${r.id}:0">Rechazar</button>`:''}`:''}${m.id==='submittals'&&r.est==='Revisar y reenviar'&&L2>=2?`<button class="sm pri" data-resub="${r.id}">Reenviar</button>`:''}${m.id==='solicitudes'&&r.est==='Aprobada'&&lvl('ordenes')>=2?`<button class="sm pri" data-gen="${r.id}">Generar orden</button>`:''}${canEdit(r)?`<button class="sm" data-ed="${m.id}:${r.id}">Editar</button><button class="sm danger" data-del="${m.id}:${r.id}">Borrar</button>`:''}</td>`:''}</tr>`).join('')}</tbody>
+  ${sums.some(s=>s!==null)?`<tfoot><tr>${sums.map((s,i)=>`<td class="n">${s===null?(i===0?'Total':''):(cols[i].t==='money'?L(s):NUM(s))}</td>`).join('')}${L2>=2?'<td></td>':''}</tr></tfoot>`:''}</table></div>`:'<div class="empty">Todavía no hay registros en este proyecto.</div>'}
+  ${L2>=2?'<p class="note">Para trabajar en Excel: descargue el archivo, cambie o agregue filas (en las filas nuevas deje vacía la columna ID) y vuelva a subirlo. Antes de aplicar, el sistema le muestra qué se actualiza, qué es nuevo y qué filas tienen errores.</p>':''}`}
+function adminView(){const mods=MODS;
+  return `<div class="head"><div><h1>Usuarios y permisos</h1><p>Usted asigna a cada persona su cargo y los proyectos que puede ver. La tabla de permisos define qué hace cada cargo en cada módulo. Los cambios se aplican al instante.</p></div><button class="pri" data-newuser>Agregar usuario</button></div>
+  <h2 style="margin:8px 0 10px">Proyectos y moneda</h2>
+  <div class="scroll" style="margin-bottom:30px"><table><thead><tr><th>Proyecto</th><th>Moneda</th><th class="n">Tasa (lempiras por unidad)</th><th class="n">Fondo de caja chica</th></tr></thead><tbody>${S.projects.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td style="min-width:11em"><select data-pmon="${p.id}" aria-label="Moneda de ${esc(p.name)}">${Object.entries(CUR).map(([k,v])=>`<option value="${k}"${(p.mon||'HNL')===k?' selected':''}>${v.n} (${v.s})</option>`).join('')}</select></td><td class="n">${(p.mon||'HNL')==='HNL'?'—':`<input data-ptc="${p.id}" type="number" step="0.01" min="0.01" value="${esc(p.tc)}" style="max-width:8em;text-align:right" aria-label="Tasa de ${esc(p.name)}">`}</td><td class="n"><input data-pcaja="${p.id}" type="number" step="0.01" min="0" value="${esc(p.caja||0)}" style="max-width:9em;text-align:right" aria-label="Fondo de caja chica de ${esc(p.name)}"></td></tr>`).join('')}</tbody></table></div>
+  <h2 style="margin:8px 0 10px">Usuarios</h2>
+  <p class="note" style="margin:-4px 0 12px">Cada persona puede tener un cargo distinto en cada proyecto. Elija "Sin acceso" para que no vea ese proyecto.</p>
+  <div class="scroll"><table><thead><tr><th>Nombre</th><th>Usuario</th>${S.projects.map(p=>`<th>${esc(pshort(p.id))}</th>`).join('')}<th></th></tr></thead><tbody>${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.user)}</td>${S.projects.map(p=>`<td style="min-width:13em">${u.admin?esc(RN('admin')):`<select data-asg="${u.id}:${p.id}" aria-label="Cargo de ${esc(u.name)} en ${esc(pshort(p.id))}"><option value="">Sin acceso</option>${Object.entries(S.roles).map(([k,v])=>`<option value="${k}"${u.asg[p.id]===k?' selected':''}>${esc(v)}</option>`).join('')}</select>`}</td>`).join('')}<td class="act"><button class="sm" data-pw="${u.id}">Restablecer contraseña</button></td></tr>`).join('')}</tbody></table></div>
+
+  <div class="head" style="margin:34px 0 10px"><div><h2>Permisos por cargo</h2><p>Defina qué puede ver y hacer cada cargo en cada módulo. Puede crear cargos nuevos según lo que pida cada proyecto.</p></div><button class="sm" data-newrole>Agregar cargo</button></div>
+  <div class="scroll mx"><table><thead><tr><th>Cargo</th>${mods.map(m=>`<th>${m.n}</th>`).join('')}<th></th></tr></thead><tbody>
+  <tr><td>${RN('admin')}</td>${mods.map(()=>'<td>Todo</td>').join('')}<td></td></tr>
+  ${Object.keys(S.roles).map(r=>`<tr><td>${esc(RN(r))}</td>${mods.map(m=>`<td><select data-pm="${r}:${m.id}" aria-label="${esc(RN(r))}, ${m.n}">${LV.map((v,i)=>i===3&&!m.flow?'':`<option value="${i}"${(S.perms[r]||{})[m.id]==i?' selected':''}>${v}</option>`).join('')}</select></td>`).join('')}<td>${S.users.some(u=>Object.values(u.asg||{}).includes(r))?'':`<button class="sm danger" data-delrole="${r}">Quitar</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <h2 style="margin:34px 0 10px">Bitácora de actividad</h2><ul class="log pend">${S.log.slice(0,15).map(l=>`<li><div>${esc(l.a)}<small>${esc(l.u)} · ${esc(l.t)}</small></div></li>`).join('')}</ul>`}
+function login(){
+  $('#root').innerHTML=`<div class="top"><div class="logo">PMTS <span>Control de obra</span></div></div><div class="stripe"></div>
+  <div class="login"><div class="lgrid"><div><h1>Iniciar sesión</h1><p>Entre con su usuario y contraseña.</p></div>
+  <form id="lg" class="panel lform"><label for="l-user">Usuario<input id="l-user" autocomplete="username" autocapitalize="none" required></label><label for="l-pass">Contraseña<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" class="warn" role="alert" style="margin:0;font-size:14px"></p><button class="pri">Entrar</button><p class="mut" style="margin:0">¿Olvidó su contraseña? Contacte a IT.</p></form></div>
+  <h2 style="margin:40px 0 6px;font-size:20px">Usuarios de ejemplo</h2><p class="mut" style="margin:0 0 14px">Toque una tarjeta para llenar el usuario. La contraseña de todos es <b>obra2026</b>.</p>
+  <div class="users">${S.users.map(u=>{const a=Object.entries(u.asg||{}),p=u.admin?S.projects.length:a.length;return `<button class="ucard${u.admin?' adm':''}" data-fill="${esc(u.user)}"><b>${esc(u.name)}</b><span>Usuario: ${esc(u.user)}</span><span>${u.admin?esc(RN('admin')):a.map(([pp,r])=>`${esc(RN(r))} · ${esc(pshort(pp))}`).join('<br>')}</span><em>${p} proyecto${p===1?'':'s'}</em></button>`}).join('')}</div>
+  <p class="note">Prototipo con personas, obras y cifras de ejemplo, en Lempiras. En el sistema real las contraseñas se guardan cifradas y cada persona cambia la suya la primera vez que entra. Los cambios que haga aquí se guardan solo en este navegador.</p>
+  <p><button class="sm" data-reset>Restablecer datos de ejemplo</button></p></div>`;
+  $('#lg').onsubmit=e=>{e.preventDefault();const un=$('#l-user').value.trim().toLowerCase(),pw=$('#l-pass').value,u=S.users.find(x=>(x.user||'').toLowerCase()===un);
+    if(!u||u.pass!==pw){$('#l-err').textContent='Usuario o contraseña incorrectos.';return}
+    me=u;view='panel';try{localStorage.setItem(KEY+'-me',me.id)}catch(x){}location.hash='panel';render()}}
+function render(){
+  if(!me)return login();
+  const projs=myProjects();if(!projs.find(p=>p.id===pid))pid=projs[0]?.id;
+  if(!pid){$('#root').innerHTML=`<div class="top"><div class="logo">PMTS <span>Control de obra</span></div><button data-out>Cambiar usuario</button></div><div class="stripe"></div><main><h1>Sin proyectos asignados</h1><p>Pida al administrador de proyecto que le asigne un proyecto.</p></main>`;return}
+  const mods=MODS.filter(m=>lvl(m.id)>0);
+  if(view!=='panel'&&view!=='admin'&&!lvl(view))view='panel';if(view==='admin'&&!me.admin)view='panel';
+  const body=view==='panel'?panel():view==='admin'?adminView():view==='documentos'?docView():modView(M(view));
+  $('#root').innerHTML=`<div class="top"><div class="logo">PMTS <span>Control de obra</span></div>
+  <select id="proj" aria-label="Proyecto">${projs.map(p=>`<option value="${p.id}"${p.id===pid?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <button class="sm ver" data-news>v${esc(APP.version)}</button><div class="who"><b>${esc(me.name)}</b>${esc(RN(myRole()))}</div><button class="sm" data-out>Cambiar usuario</button></div><div class="stripe"></div>
+  <div class="app"><nav aria-label="Módulos"><a href="#panel" class="${view==='panel'?'on':''}">Panel</a>${mods.map(m=>`<a href="#${m.id}" class="${view===m.id?'on':''}">${m.n}<i>${LV[lvl(m.id)]}</i></a>`).join('')}
+  ${me.admin?`<div class="sep"></div><a href="#admin" class="${view==='admin'?'on':''}">Usuarios y permisos</a>`:''}</nav><main>${body}</main></div>`;drawS()}
+function form(m,r,pre){const isNew=!r;r=r||pre||{};const L2=lvl(m.id);
+  const inp=f=>{const v=r[f.k]??'';
+    if(f.t==='sel'){const o=f.o.filter(x=>L2>=3||!(f.ap||[]).includes(x));return `<select id="f-${f.k}" name="${f.k}">${o.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+    if(f.t==='ref'){const list=f.src==='users'?S.users.filter(u=>u.admin||(u.asg||{})[pid]):D()[f.src];return `<select id="f-${f.k}" name="${f.k}">${list.map(x=>`<option value="${esc(x.id)}"${x.id==(v||(isNew&&f.src==='users'?me.id:''))?' selected':''}>${esc(x[f.lab])}</option>`).join('')}</select>`}
+    if(f.t==='file')return `<input id="f-${f.k}" name="${f.k}" type="file"${f.acc?` accept="${f.acc}"`:''}>${v&&v.name?`<span class="mut">Actual: ${esc(v.name)}. Suba otro solo si quiere reemplazarlo.</span>`:''}`;
+    return `<input id="f-${f.k}" name="${f.k}" type="${f.t==='date'?'date':f.t?'number':'text'}"${f.t==='money'||f.t==='num'?' step="any" inputmode="decimal"':''} value="${esc(v)}"${f.opt?'':' required'}>`};
+  $('#dlg').innerHTML=`<h2>${isNew?'Nuevo registro':'Editar registro'}</h2><p style="margin:4px 0 0;color:var(--mut)">${m.n} · ${esc(pname())}</p>
+  <form id="frm">${m.f.map(f=>`<label class="${f.w?'w':''}" for="f-${f.k}">${f.n}${inp(f)}</label>`).join('')}<div class="btns"><button type="button" data-close>Cancelar</button><button class="pri" type="submit">Guardar</button></div></form>`;
+  $('#ov').classList.add('open');$('#dlg input,#dlg select')?.focus();
+  $('#frm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o=isNew?{id:nid++}:r;
+    for(const f of m.f.filter(x=>x.t==='file')){const fl=fd.get(f.k);if(fl&&fl.size){const b=e.target.querySelector('[type=submit]');b.disabled=true;b.textContent='Subiendo…';o[f.k]=await storeFile(fl)}else if(isNew)o[f.k]=null}
+    m.f.forEach(f=>{if(f.t==='file')return;let v=fd.get(f.k);if(f.t==='money'||f.t==='num')v=+v||0;if(f.t==='ref'&&f.src!=='users')v=+v;o[f.k]=v});
+    if(isNew)D()[m.id].push(o);
+    if(isNew&&pre&&pre._sc){const sc=D().solicitudes.find(x=>x.id==pre._sc);if(sc){sc.est='Ordenada';o.sc=o.sc||sc.num}}
+    if(m.id==='ordenes')receive(o);log(`${isNew?'Agregó':'Editó'} ${o.num||o.codigo||o.desc||o.act||o.nombre||o.mat||o.concepto||o.per||'un registro'} en ${m.n}`);save();close();render();toast('Guardado')}}
+function close(){$('#ov').classList.remove('open')}
+function confirmDel(m,r){$('#dlg').innerHTML=`<h2>¿Borrar este registro?</h2><p>Se quitará de ${m.n} en ${esc(pname())}. Queda anotado en la bitácora.</p><div class="btns" style="display:flex;gap:10px;justify-content:flex-end"><button data-close>Cancelar</button><button class="pri" id="okdel">Borrar</button></div>`;
+  $('#ov').classList.add('open');$('#okdel').onclick=()=>{D()[m.id]=D()[m.id].filter(x=>x!==r);log(`Borró ${r.num||r.codigo||r.desc||r.act||r.nombre||r.mat||r.concepto||'un registro'} de ${m.n}`);save();close();render();toast('Registro borrado')}}
+function newUser(){$('#dlg').innerHTML=`<h2>Agregar usuario</h2><p style="margin:4px 0 0;color:var(--mut)">Queda asignado a ${esc(pname())}. Para otros proyectos, elija su cargo en la tabla de usuarios.</p><form id="fu"><label class="w" for="u-name">Nombre completo<input id="u-name" required></label><label for="u-user">Usuario<input id="u-user" required autocapitalize="none" placeholder="Ej.: jperez"></label><label for="u-pass">Contraseña temporal<input id="u-pass" required minlength="6"></label><label class="w" for="u-role">Cargo en este proyecto<select id="u-role">${Object.entries(S.roles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-close>Cancelar</button><button class="pri">Crear</button></div></form>`;
+  $('#ov').classList.add('open');$('#u-name').focus();
+  $('#fu').onsubmit=e=>{e.preventDefault();const un=$('#u-user').value.trim().toLowerCase();if(S.users.some(x=>(x.user||'').toLowerCase()===un))return toast('Ese usuario ya existe');const u={id:'u'+(nid++),user:un,pass:$('#u-pass').value,name:$('#u-name').value.trim(),asg:{[pid]:$('#u-role').value}};S.users.push(u);log(`Creó el usuario ${u.name} (${RN(u.asg[pid])} en ${pshort(pid)})`);save();close();render();toast('Usuario creado')}}
+const docRows=()=>D().documentos||[];
+const fsize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function fileBtn(f){if(!f)return '<span class="mut">Ejemplo sin archivo</span>';
+  if(f.asset)return `<a class="btnl" href="/_blob/${encodeURIComponent(f.asset)}" target="_blank" rel="noopener" title="${esc(f.name)}">Abrir</a>`;
+  if(f.idb)return `<button class="sm" data-idb="${esc(f.idb)}" data-name="${esc(f.name)}" title="${esc(f.name)}">Descargar</button>`;
+  if(f.mem&&MEM[f.mem])return `<button class="sm" data-dl="${esc(f.mem)}" title="${esc(f.name)}">Descargar</button>`;
+  return '<span class="mut">Archivo de una sesión anterior</span>'}
+function docView(){const L2=lvl('documentos'),all=docRows(),tabs=['Todos','Plano','Oficio','Otros'],lim=false;
+  const rows=all.filter(d=>docTab==='Todos'||(docTab==='Otros'?!['Plano','Oficio'].includes(d.tipo):d.tipo===docTab));
+  return `<div class="head"><div><h1>Planos y documentos</h1><p>Planos con su historial de revisiones, oficios, contratos y permisos. Siempre se muestra la revisión vigente y las anteriores quedan guardadas en el historial.</p></div>${L2>=2?'<button class="pri" data-dnew>Subir documento</button>':''}</div>
+  ${lim?'<div class="lock">Su cargo ve solo los planos vigentes.</div>':''}
+  <div class="tools">${lim?'<div></div>':`<div class="tabs">${tabs.map(t=>`<button class="sm${t===docTab?' on':''}" data-dtab="${t}">${t==='Todos'||t==='Otros'?t:t+'s'}</button>`).join('')}</div>`}<input id="doc-q" type="search" placeholder="Buscar por código o título" aria-label="Buscar documentos"></div>
+  ${rows.length?`<div class="scroll"><table><thead><tr><th>Código</th><th>Título</th><th>Tipo</th><th>Disciplina</th><th>Vigente</th><th>Fecha</th><th>Subido por</th><th></th></tr></thead><tbody>${rows.map(d=>{const v=d.revs[d.revs.length-1];return `<tr data-s="${esc((d.codigo+' '+d.titulo).toLowerCase())}"><td><b>${esc(d.codigo)}</b></td><td class="w">${esc(d.titulo)}${v.nota?`<small class="sub">${esc(v.nota)}</small>`:''}</td><td>${esc(d.tipo)}</td><td>${esc(d.disc)}</td><td><span class="chip Aprobada">Rev. ${esc(v.rev)}</span></td><td class="n">${esc(fdate(v.fecha))}</td><td>${esc(v.por)}</td><td class="act">${fileBtn(v.file)}${d.revs.length>1&&!lim?`<button class="sm" data-dhist="${d.id}">Historial (${d.revs.length})</button>`:''}${L2>=2?`<button class="sm" data-drev="${d.id}">Nueva revisión</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay documentos en esta categoría.</div>'}
+  <p class="note">${AS?'En el prototipo se guardan los PDF y las imágenes. Otros formatos (DWG, Excel, Word) se pueden subir pero solo duran mientras la página esté abierta. El sistema real aceptará cualquier formato.':(window.claude?'En esta vista los archivos solo duran mientras la página esté abierta.':'Los archivos se guardan en esta computadora.')+' El sistema real los guardará en la nube.'} Los documentos de ejemplo no tienen archivo.</p>`}
+function docHist(d){$('#dlg').innerHTML=`<h2>${esc(d.codigo)} · historial</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(d.titulo)}</p><ul class="hist">${d.revs.slice().reverse().map((v,i)=>`<li><div><b>Rev. ${esc(v.rev)}</b> ${i?'<span class="chip">Reemplazada</span>':'<span class="chip Aprobada">Vigente</span>'}<small class="sub">${esc(fdate(v.fecha))} · ${esc(v.por)}${v.nota?' · '+esc(v.nota):''}${v.file?' · '+esc(v.file.name)+' ('+fsize(v.file.size)+')':''}</small></div>${fileBtn(v.file)}</li>`).join('')}</ul><div class="btns" style="display:flex;justify-content:flex-end;margin-top:16px"><button data-close>Cerrar</button></div>`;$('#ov').classList.add('open')}
+function docForm(d){const sel=(id,o)=>`<select id="${id}">${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+  $('#dlg').innerHTML=`<h2>${d?'Nueva revisión de '+esc(d.codigo):'Subir documento'}</h2><p style="margin:4px 0 0;color:var(--mut)">${d?'Quedará como Rev. '+String.fromCharCode(65+d.revs.length)+' vigente y la anterior pasa al historial.':esc(pname())}</p>
+  <form id="fd">${d?'':`<label for="d-tipo">Tipo${sel('d-tipo',DOCT)}</label><label for="d-disc">Disciplina${sel('d-disc',DISC)}</label><label for="d-cod">Código<input id="d-cod" required placeholder="A-102"></label><label class="w" for="d-tit">Título<input id="d-tit" required></label>`}
+  <label class="w" for="d-nota">${d?'Qué cambió en esta revisión':'Nota'}<input id="d-nota"${d?' required':''}></label><label class="w" for="d-file">Archivo (PDF, imagen, DWG, Excel, Word)<input id="d-file" type="file" required></label>
+  <div class="btns"><button type="button" data-close>Cancelar</button><button class="pri" id="d-ok">Subir</button></div></form>`;$('#ov').classList.add('open');
+  $('#fd').onsubmit=async e=>{e.preventDefault();const f=$('#d-file').files[0];if(!f)return;const b=$('#d-ok');b.disabled=true;b.textContent='Subiendo…';
+    const meta=await storeFile(f);
+    const doc=d||{id:nid++,tipo:$('#d-tipo').value,codigo:$('#d-cod').value.trim(),titulo:$('#d-tit').value.trim(),disc:$('#d-disc').value,revs:[]};
+    doc.revs.push({rev:String.fromCharCode(65+doc.revs.length),fecha:new Date().toISOString().slice(0,10),por:me.name,nota:$('#d-nota').value.trim(),file:meta});
+    if(!d)D().documentos.push(doc);log(`${d?'Subió la rev. '+doc.revs[doc.revs.length-1].rev+' de':'Subió'} ${doc.codigo} en Planos y documentos`);save();close();render();toast(d?'Nueva revisión guardada':'Documento subido')}}
+async function storeFile(f){const meta={name:f.name,size:f.size,type:f.type};
+  if(AS&&(/^image\/(png|jpeg|gif|webp)$/.test(f.type)||f.type==='application/pdf')){try{meta.asset=(await AS.upload(f)).id}catch(x){}}
+  if(!meta.asset&&!AS&&window.indexedDB){try{const k='f'+Date.now()+'-'+(nid++);await idbPut(k,f);meta.idb=k}catch(x){}}
+  if(!meta.asset&&!meta.idb){const k='m'+(nid++);MEM[k]=f;meta.mem=k}return meta}
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pmts-archivos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbPut=async(k,v)=>{const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})};
+const idbGet=async k=>{const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+async function saveFile(name,data){if(!DL){if(window.claude){toast('Las descargas no están disponibles en esta vista');return false}
+  try{const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Archivo descargado');return true}catch(e){toast('No se pudo descargar el archivo');return false}}
+  try{await DL.save({filename:name,data});toast('Archivo descargado');return true}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar el archivo');return false}}
+function sheetAoa(m){const d=D(),cols=[...m.f,...(m.c||[])];
+  return [['ID',...cols.map(c=>c.n)],...rowsOf(m).map(r=>[r.id,...cols.map(c=>{let v=c.f?c.f(r,d):r[c.k];if(c.t==='file')v=v&&v.name||'';if(c.t==='ref')v=refLabel(c,v);if(c.t==='money'||c.t==='num')v=Math.round((+v||0)*100)/100;return v})])]}
+function exportX(m){const aoa=sheetAoa(m);
+  if(!window.XLSX){const t=aoa.map(r=>r.join('\t')).join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Tabla copiada. Péguela en Excel.'),()=>toast('No se pudo copiar'));return}
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:Math.min(48,Math.max(8,...aoa.map(r=>String(r[i]??'').length))+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,m.n.slice(0,31));
+  saveFile(`${m.n} - ${pname().split(',')[0]}.xlsx`,XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+const toISO=v=>{if(typeof v==='number'&&v>20000)return new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5).toISOString().slice(0,10);
+  const t=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const m=t.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:null};
+async function importX(file){const m=xMod;if(!m)return;if(!window.XLSX)return toast('No se pudo cargar el lector de Excel');
+  let aoa;try{const wb=XLSX.read(await file.arrayBuffer());aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true})}catch(e){return toast('No se pudo leer el archivo')}
+  const head=(aoa[0]||[]).map(h=>String(h).trim().toLowerCase()),idx={};m.f.forEach(f=>{const i=head.indexOf(f.n.toLowerCase());if(i>=0)idx[f.k]=i});const idI=head.indexOf('id');
+  const L2=lvl(m.id),vis=rowsOf(m),plan=[],errs=[];
+  if(Object.keys(idx).length)aoa.slice(1).forEach((row,n)=>{if(row.every(v=>v===''||v==null))return;const line=n+2,id=idI>=0?row[idI]:'',ex=id!==''?vis.find(x=>x.id==id):null;
+    if(id!==''&&!ex)return errs.push(`Fila ${line}: el ID ${id} no existe o su cargo no lo puede ver`);
+    if(ex&&!canEditRow(m,ex))return errs.push(`Fila ${line}: ${ex.num||ex.id} ya está aprobada y su cargo no puede cambiarla`);
+    const o={},bad=[];
+    m.f.forEach(f=>{if(f.t==='file'){if(!ex)o[f.k]=null;return}if(!(f.k in idx)){if(!ex)o[f.k]=f.t==='money'||f.t==='num'?0:f.t==='sel'?f.o[0]:'';return}let v=row[idx[f.k]];
+      if(f.t==='money'||f.t==='num'){const x=typeof v==='number'?v:Number(String(v).replace(/[^0-9.\-]/g,''));if(String(v).trim()===''||isNaN(x))return bad.push(f.n);v=x}
+      else if(f.opt&&String(v).trim()===''){v=''}
+      else if(f.t==='date'){v=toISO(v);if(!v)return bad.push(f.n)}
+      else if(f.t==='sel'){const hit=f.o.find(x=>x.toLowerCase()===String(v).trim().toLowerCase());if(!hit)return bad.push(f.n);if(L2<3&&(f.ap||[]).includes(hit)&&(!ex||ex[f.k]!==hit))return bad.push(f.n+' (requiere aprobación)');v=hit}
+      else if(f.t==='ref'){const list=f.src==='users'?S.users:D()[f.src],hit=list.find(x=>String(x[f.lab]).toLowerCase()===String(v).trim().toLowerCase());if(!hit)return bad.push(f.n);v=hit.id}
+      else v=String(v).trim();o[f.k]=v});
+    if(bad.length)return errs.push(`Fila ${line}: revise ${bad.join(', ')}`);
+    if(!ex)plan.push({ex:null,o});else if(m.f.some(f=>f.k in o&&String(o[f.k])!==String(ex[f.k])))plan.push({ex,o})});
+  const up=plan.filter(p=>p.ex).length,nw=plan.length-up;
+  $('#dlg').innerHTML=`<h2>Revisar antes de aplicar</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(file.name)} · ${m.n} · ${esc(pname())}</p>
+  ${Object.keys(idx).length?`<div class="sumx"><div><b>${up}</b>se actualizan</div><div><b>${nw}</b>son nuevas</div><div><b>${errs.length}</b>con errores</div></div>
+  ${errs.length?`<p style="margin:0;font-size:14px">Las filas con errores no se aplican:</p><ul class="errs">${errs.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${errs.length>8?`<li>y ${errs.length-8} más</li>`:''}</ul>`:''}
+  ${plan.length?'':'<p>No hay cambios que aplicar.</p>'}`:'<p>El archivo no tiene las columnas de este módulo. Descargue primero el Excel del módulo y úselo como plantilla.</p>'}
+  <div class="btns" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button data-close>Cancelar</button>${plan.length?'<button class="pri" id="x-ok">Aplicar cambios</button>':''}</div>`;
+  $('#ov').classList.add('open');
+  if(plan.length)$('#x-ok').onclick=()=>{plan.forEach(p=>{if(p.ex)Object.assign(p.ex,p.o);else D()[m.id].push({id:nid++,...p.o})});log(`Importó Excel en ${m.n}: ${up} actualizados, ${nw} nuevos`);save();close();render();toast('Cambios aplicados')}}
+$('#xfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importX(f)});
+document.addEventListener('input',e=>{if(e.target.id!=='doc-q')return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('tr[data-s]').forEach(tr=>tr.style.display=tr.dataset.s.includes(q)?'':'none')});
+
+function monDlg(p,old,nw){const tcOld=old==='HNL'?1:+p.tc||TCDEF[old];
+  $('#dlg').innerHTML=`<h2>Cambiar moneda</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.name)}: de ${CUR[old].n} a ${CUR[nw].n}</p>
+  <form id="fm">${nw==='HNL'?'':`<label class="w" for="m-tc">Tasa: lempiras por 1 ${CUR[nw].s}<input id="m-tc" type="number" step="0.01" min="0.01" value="${TCDEF[nw]}" required></label>`}
+  <p class="w" style="grid-column:1/-1;margin:0;font-size:14px;color:var(--mut)">Convertir recalcula todos los montos del proyecto con la tasa. Solo cambiar la moneda deja las cifras iguales, para cuando ya se registraron en la moneda nueva.</p>
+  <div class="btns"><button type="button" data-close>Cancelar</button><button type="button" id="m-keep">Solo cambiar la moneda</button><button class="pri">Convertir montos</button></div></form>`;$('#ov').classList.add('open');
+  const apply=conv=>{const tcNew=nw==='HNL'?1:+($('#m-tc')?.value)||TCDEF[nw];if(conv)scaleMoney(S.data[p.id],tcOld/tcNew);p.mon=nw;p.tc=tcNew;log(`Cambió la moneda de ${p.name} a ${CUR[nw].n}${conv?' y convirtió los montos':''}`);save();close();render();toast('Moneda actualizada')};
+  $('#fm').onsubmit=e=>{e.preventDefault();apply(true)};$('#m-keep').onclick=()=>apply(false)}
+function newRole(){$('#dlg').innerHTML=`<h2>Agregar cargo</h2><p style="margin:4px 0 0;color:var(--mut)">Después ajuste sus permisos en la tabla.</p><form id="fr"><label class="w" for="r-name">Nombre del cargo<input id="r-name" required placeholder="Ej.: Ingeniero eléctrico"></label><label class="w" for="r-copy">Empezar con los permisos de<select id="r-copy"><option value="">Ninguno (sin acceso a nada)</option>${Object.entries(S.roles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-close>Cancelar</button><button class="pri">Crear cargo</button></div></form>`;
+  $('#ov').classList.add('open');$('#r-name').focus();
+  $('#fr').onsubmit=e=>{e.preventDefault();const n=$('#r-name').value.trim();if(!n)return;if(Object.values(S.roles).some(v=>v.toLowerCase()===n.toLowerCase()))return toast('Ese cargo ya existe');const k='c'+(nid++),c=$('#r-copy').value;S.roles[k]=n;S.perms[k]=Object.fromEntries(MODS.map(m=>[m.id,c?(S.perms[c]||{})[m.id]||0:0]));log(`Creó el cargo ${n}`);save();close();render();toast('Cargo creado')}}
+function receive(o){if(o.est!=='Recibida'||o.rec)return;const ms=D().materiales,x=ms.find(r=>r.mat.trim().toLowerCase()===String(o.desc).trim().toLowerCase());
+  if(x)x.ent=+x.ent+(+o.cant);else ms.push({id:nid++,mat:o.desc,un:o.un,ent:+o.cant,sal:0,cu:+o.pu});o.rec=1;log(`Entrada a bodega por ${o.num}: ${o.cant} ${o.un} de ${o.desc}`);setTimeout(()=>toast(`${o.cant} ${o.un} sumados a Materiales`),1900)}
+function pwDlg(u){$('#dlg').innerHTML=`<h2>Restablecer contraseña</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(u.name)} · usuario ${esc(u.user)}. Entréguele la nueva contraseña en persona.</p><form id="fp"><label class="w" for="p-new">Nueva contraseña temporal<input id="p-new" required minlength="6"></label><div class="btns"><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div></form>`;
+  $('#ov').classList.add('open');$('#p-new').focus();$('#fp').onsubmit=e=>{e.preventDefault();u.pass=$('#p-new').value;log(`Restableció la contraseña de ${u.name}`);save();close();toast('Contraseña restablecida')}}
+function apDlg(m,r,ok){const v=m.apv[ok];
+  $('#dlg').innerHTML=`<h2>${esc(v)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(r.num)} rev. ${esc(r.rev)} · ${esc(r.desc)}</p><form id="fa"><label class="w" for="a-com">Comentarios para quien lo envió<input id="a-com"${ok==='1'?'':' required'} value="${ok==='1'?'Sin comentarios':''}"></label><div class="btns"><button type="button" data-close>Cancelar</button><button class="pri">Guardar respuesta</button></div></form>`;
+  $('#ov').classList.add('open');$('#a-com').focus();
+  $('#fa').onsubmit=e=>{e.preventDefault();r.est=v;r.com=$('#a-com').value.trim();log(`Respondió ${r.num} rev. ${r.rev}: ${v}`);save();close();render();toast(`${r.num}: ${v}`)}}
+const APP=(()=>{try{return JSON.parse(document.getElementById('appmeta').textContent)}catch(e){return {version:'1.0',log:[]}}})();
+const vnum=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
+let NEWER=null,lastCheck=null;
+const vlogHtml=list=>`<ul class="vlog">${list.map(x=>`<li><b>Versión ${esc(x.v)}</b> <small>${esc(fdate(x.f))}</small><ul>${(x.c||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul></li>`).join('')}</ul>`;
+function newsDlg(title,list){$('#dlg').innerHTML=`<h2>${title}</h2><p style="margin:4px 0 0;color:var(--mut)">Versión instalada: ${esc(APP.version)}${lastCheck?` · última búsqueda: ${lastCheck.toLocaleTimeString('es-HN',{hour:'numeric',minute:'2-digit'})}`:''}</p>
+  <div class="hbtn" style="margin-top:14px"><button class="sm pri" data-chk>Buscar actualizaciones</button><span id="chk-msg" class="mut" style="align-self:center"></span></div>${vlogHtml(list)}
+  <div class="btns" style="display:flex;justify-content:flex-end;margin-top:14px"><button data-close>Cerrar</button></div>`;$('#ov').classList.add('open')}
+async function checkUpdate(manual){const msg=t=>{const e=$('#chk-msg');if(e)e.textContent=t};
+  if(!navigator.onLine){if(manual)msg('Sin internet. Se buscará cuando vuelva la conexión.');return}
+  if(manual)msg('Buscando…');
+  try{const r=await fetch('index.html',{cache:'no-store'});if(!r.ok)throw 0;const doc=new DOMParser().parseFromString(await r.text(),'text/html'),m=JSON.parse(doc.getElementById('appmeta').textContent);lastCheck=new Date();
+    if(vnum(m.version)>vnum(APP.version)){NEWER=m;offerUpdate(manual)}else if(manual)msg('Ya tiene la versión más reciente.')}
+  catch(e){if(manual)msg('No se pudo buscar ahora. Se intentará de nuevo más tarde.')}}
+function offerUpdate(manual){const nw=NEWER.log.filter(x=>vnum(x.v)>vnum(APP.version)),u=$('#upd');
+  const busy=$('#ov').classList.contains('open')&&!manual;
+  if(!busy&&!manual){u.hidden=false;u.innerHTML=`<b>Instalando la versión ${esc(NEWER.version)}…</b>Sus datos se conservan.`;setTimeout(install,2500);return}
+  u.hidden=false;u.innerHTML=`<b>Versión ${esc(NEWER.version)} disponible</b>${(n=>n===1?'1 cambio nuevo.':n+' cambios nuevos.')(nw.map(x=>(x.c||[]).length).reduce((a,b)=>a+b,0))}<div class="hbtn"><button class="sm pri" data-install>Instalar ahora</button><button class="sm" data-newsnew>Ver novedades</button></div>`}
+function install(){try{localStorage.setItem(KEY+'-ver-prev',APP.version)}catch(e){}location.reload()}
+function showNewsAfterUpdate(){let prev=null;try{prev=localStorage.getItem(KEY+'-ver-seen');localStorage.setItem(KEY+'-ver-seen',APP.version)}catch(e){}
+  if(prev&&vnum(prev)<vnum(APP.version))newsDlg(`Novedades de la versión ${esc(APP.version)}`,APP.log.filter(x=>vnum(x.v)>vnum(prev)))}
+window.addEventListener('online',()=>checkUpdate(false));
+setInterval(()=>checkUpdate(false),30*60*1000);
+const xesc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function mspdi(rows){const ids=new Map(rows.map((r,i)=>[r,i+1])),by={};rows.forEach(r=>by[String(r.cod||'').trim().toUpperCase()]=r);
+  const st=rows.length?rows.map(r=>r.ini).sort()[0]:TODAY;
+  const task=(r,i)=>{const n=i+1,du=days(r.ini,r.fin),pr=String(r.pred||'').split(/[,;\s]+/).map(x=>by[x.trim().toUpperCase()]).filter(x=>x&&x!==r);
+    return `<Task><UID>${n}</UID><ID>${n}</ID><Name>${xesc(r.act)}</Name><Type>1</Type><IsNull>0</IsNull><WBS>${xesc(r.cod)}</WBS><OutlineNumber>${n}</OutlineNumber><OutlineLevel>1</OutlineLevel><Manual>1</Manual><Start>${r.ini}T08:00:00</Start><Finish>${r.fin}T17:00:00</Finish><ManualStart>${r.ini}T08:00:00</ManualStart><ManualFinish>${r.fin}T17:00:00</ManualFinish><Duration>PT${du*24}H0M0S</Duration><ManualDuration>PT${du*24}H0M0S</ManualDuration><DurationFormat>39</DurationFormat><PercentComplete>${Math.round(+r.av||0)}</PercentComplete><Summary>0</Summary>${pr.map(p=>`<PredecessorLink><PredecessorUID>${ids.get(p)}</PredecessorUID><Type>1</Type></PredecessorLink>`).join('')}</Task>`};
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion><Name>${xesc(pname())}</Name><Title>${xesc(pname())}</Title><ScheduleFromStart>1</ScheduleFromStart><StartDate>${st}T08:00:00</StartDate><CalendarUID>1</CalendarUID><Calendars><Calendar><UID>1</UID><Name>Estándar</Name><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars><Tasks><Task><UID>0</UID><ID>0</ID><Name>${xesc(pname())}</Name><Type>1</Type><IsNull>0</IsNull><OutlineNumber>0</OutlineNumber><OutlineLevel>0</OutlineLevel><Summary>1</Summary></Task>${rows.map(task).join('')}</Tasks></Project>`}
+async function exportProject(){const rows=D().cronograma||[];if(!rows.length)return toast('No hay actividades para exportar');
+  if(!window.JSZip)return toast('No se pudo preparar el archivo');const base=`Cronograma ${pshort(pid)}`,z=new JSZip();z.file(base+'.xml',mspdi(rows));
+  saveFile(base+' (Project).zip',await z.generateAsync({type:'blob'}))}
+const pkid=t=>{const g=(n)=>t.getElementsByTagName(n)[0]?.textContent?.trim()||'';return g};
+function parseMspdi(text){const x=new DOMParser().parseFromString(text,'application/xml');if(x.getElementsByTagName('parsererror').length||!x.getElementsByTagName('Project').length)return null;
+  const tasks=[...x.getElementsByTagName('Task')].map(t=>{const g=pkid(t);return {uid:g('UID'),id:g('ID'),wbs:g('WBS'),name:g('Name'),start:g('Start').slice(0,10),finish:g('Finish').slice(0,10),pc:+g('PercentComplete')||0,sum:g('Summary')==='1',nul:g('IsNull')==='1',preds:[...t.getElementsByTagName('PredecessorLink')].map(l=>l.getElementsByTagName('PredecessorUID')[0]?.textContent?.trim())}}).filter(t=>!t.sum&&!t.nul&&t.name&&/^\d{4}-\d{2}-\d{2}$/.test(t.start)&&/^\d{4}-\d{2}-\d{2}$/.test(t.finish));
+  const code=new Map(tasks.map(t=>[t.uid,t.wbs||('T'+t.id)]));
+  return tasks.map(t=>({cod:code.get(t.uid),act:t.name,ini:t.start,fin:t.finish<t.start?t.start:t.finish,av:Math.max(0,Math.min(100,t.pc)),pred:t.preds.map(u=>code.get(u)).filter(Boolean).join(', ')}))}
+async function importProject(file){const n=file.name.toLowerCase();
+  if(n.endsWith('.mpp')){$('#dlg').innerHTML=`<h2>Archivo .mpp</h2><p>El prototipo todavía no lee archivos .mpp. En Project abra su cronograma y use <b>Archivo &gt; Guardar como</b>, elija el tipo <b>Formato XML (*.xml)</b> y suba ese archivo. El sistema real leerá los .mpp directamente.</p><div class="btns" style="display:flex;justify-content:flex-end"><button data-close>Entendido</button></div>`;return $('#ov').classList.add('open')}
+  let rows=null;try{let text;if(n.endsWith('.zip')&&window.JSZip){const z=await JSZip.loadAsync(await file.arrayBuffer()),f=Object.values(z.files).find(f=>/\.xml$/i.test(f.name));text=f?await f.async('string'):''}else text=await file.text();rows=parseMspdi(text)}catch(e){rows=null}
+  if(!rows||!rows.length)return toast('No se encontraron actividades en el archivo');
+  $('#dlg').innerHTML=`<h2>Subir cronograma de Project</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(file.name)} · ${esc(pname())}</p><div class="sumx"><div><b>${rows.length}</b>actividades</div><div><b>${esc(fdate(rows.map(r=>r.ini).sort()[0]))}</b>inicio</div><div><b>${esc(fdate(rows.map(r=>r.fin).sort().pop()))}</b>fin</div></div>
+  <p style="font-size:14px">Se reemplazará el cronograma actual de este proyecto (${(D().cronograma||[]).length} actividades). Las tareas resumen de Project no se importan. La ruta crítica se recalcula con las predecesoras del archivo.</p>
+  <div class="btns" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button data-close>Cancelar</button><button class="pri" id="pj-ok">Reemplazar cronograma</button></div>`;$('#ov').classList.add('open');
+  $('#pj-ok').onclick=()=>{D().cronograma=rows.map(r=>({id:nid++,...r}));simSel=new Set();log(`Subió el cronograma de Project ${file.name} (${rows.length} actividades)`);save();close();render();toast('Cronograma actualizado')}}
+function cajaSum(){const p=proj(),rows=D().caja||[],g=rows.filter(r=>r.tipo==='Gasto'),rp=rows.filter(r=>r.tipo==='Reposición');
+  const fondo=+p.caja||0,gast=g.reduce((a,r)=>a+ +r.monto,0),rep=rp.reduce((a,r)=>a+ +r.monto,0),saldo=fondo+rep-gast,pend=g.filter(r=>r.est!=='Liquidado').reduce((a,r)=>a+ +r.monto,0);
+  return {fondo,gast,rep,saldo,pend,pct:fondo?saldo/fondo*100:0}}
+function cajaView(){const c=cajaSum(),low=c.pct<20;
+  return `<div class="kpis"><div class="kpi"><small>Fondo asignado</small><b>${L(c.fondo)}</b><span>lo define el administrador de proyecto</span></div><div class="kpi"><small>Gastado</small><b>${L(c.gast)}</b><span>${L(c.rep)} ya repuestos</span></div><div class="kpi"><small>Saldo disponible</small><b class="${low?'warn':''}">${L(c.saldo)}</b><span class="${low?'warn':''}">${low?'por debajo del 20 %: solicite la reposición':NUM(c.pct)+' % del fondo'}</span></div><div class="kpi"><small>Por liquidar</small><b>${L(c.pend)}</b><span>gastos sin liquidar todavía</span></div></div>`}
+
+$('#pfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importProject(f)});
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-close]');if(!t)return;const ds=t.dataset;
+  if('close' in ds)return close();
+  if(ds.fill){$('#l-user').value=ds.fill;$('#l-pass').focus();return}
+  if(ds.login){me=S.users.find(u=>u.id===ds.login);view='panel';try{localStorage.setItem(KEY+'-me',me.id)}catch(x){}location.hash='panel';return render()}
+  if('out' in ds){me=null;pid=null;try{localStorage.removeItem(KEY+'-me')}catch(x){}return render()}
+  if('reset' in ds){S=seed();save();toast('Datos de ejemplo restablecidos');return render()}
+  if('newuser' in ds)return newUser();
+  if('newrole' in ds)return newRole();
+  if('pjout' in ds)return exportProject();
+  if('pjin' in ds){const i=$('#pfile');i.value='';return i.click()}
+  if('news' in ds)return newsDlg('Novedades y actualizaciones',APP.log);
+  if('chk' in ds)return checkUpdate(true);
+  if('install' in ds)return install();
+  if('newsnew' in ds&&NEWER)return newsDlg(`Novedades de la versión ${esc(NEWER.version)}`,NEWER.log.filter(x=>vnum(x.v)>vnum(APP.version)));
+  if(ds.resub){const r=D().submittals.find(x=>x.id==ds.resub);if(!r)return;const t=new Date().toISOString().slice(0,10),l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);log(`Reenvió ${r.num} como rev. ${r.rev+1} (comentario anterior: ${r.com||'ninguno'})`);Object.assign(r,{rev:+r.rev+1,fecha:t,lim:l,est:'En revisión',com:''});save();render();return toast(`${r.num} reenviado como rev. ${r.rev}`)}
+  if(ds.pw){const u=S.users.find(x=>x.id===ds.pw);if(u)pwDlg(u);return}
+  if(ds.gen){const sc=D().solicitudes.find(x=>x.id==ds.gen);if(!sc)return;const n=Math.max(0,...(D().ordenes||[]).map(o=>parseInt(String(o.num).replace(/\D/g,''))||0))+1;return form(M('ordenes'),null,{_sc:sc.id,num:'OCM-'+String(n).padStart(4,'0'),fecha:new Date().toISOString().slice(0,10),sc:sc.num,prov:'',desc:sc.desc,cant:sc.cant,un:sc.un,pu:'',est:'Emitida'})}
+  if(ds.delrole){const n=RN(ds.delrole);delete S.roles[ds.delrole];delete S.perms[ds.delrole];log(`Quitó el cargo ${n}`);save();render();return toast('Cargo quitado')}
+  if(ds.new)return form(M(ds.new));
+  if(ds.xout)return exportX(M(ds.xout));
+  if(ds.xin){xMod=M(ds.xin);const i=$('#xfile');i.value='';return i.click()}
+  if(ds.mtab){const [a,b]=ds.mtab.split(':');tabSel[a]=b;return render()}
+  if(ds.dtab){docTab=ds.dtab;return render()}
+  if('dnew' in ds)return docForm(null);
+  if(ds.drev||ds.dhist){const d=D().documentos.find(x=>x.id==(ds.drev||ds.dhist));if(d)return ds.drev?docForm(d):docHist(d);return}
+  if(ds.dl){const f=MEM[ds.dl];if(f)saveFile(f.name,f);return}
+  if(ds.idb){idbGet(ds.idb).then(b=>b?saveFile(ds.name,b):toast('El archivo no está en esta computadora')).catch(()=>toast('No se pudo abrir el archivo'));return}
+  const [mid,rid,ok]=(ds.ed||ds.del||ds.ap||'').split(':');if(!mid)return;const m=M(mid),r=D()[mid].find(x=>x.id==rid);if(!r)return;
+  if(ds.ed)return form(m,r);if(ds.del)return confirmDel(m,r);
+  if(ds.ap&&m.apv)return apDlg(m,r,ok);
+  if(ds.ap){r.est=ok==='1'?'Aprobada':'Rechazada';log(`${ok==='1'?'Aprobó':'Rechazó'} ${r.num} en ${pname()}`);save();render();toast(ok==='1'?`${r.num} aprobada`:`${r.num} rechazada`)}});
+document.addEventListener('change',e=>{const t=e.target,ds=t.dataset;
+  if(t.id==='proj'){pid=t.value;return render()}
+  if(ds.asg){const [uid,p]=ds.asg.split(':'),u=S.users.find(x=>x.id===uid);if(t.value)u.asg[p]=t.value;else delete u.asg[p];log(t.value?`Asignó a ${u.name} como ${RN(t.value)} en ${pshort(p)}`:`Quitó a ${u.name} de ${pshort(p)}`);save();render();toast('Cargo actualizado')}
+
+  if(ds.pcaja){const p=S.projects.find(x=>x.id===ds.pcaja),v=+t.value;if(v>=0){p.caja=v;log(`Fondo de caja chica de ${p.name}: ${v}`);save();toast('Fondo guardado')}}
+  if(ds.ptc){const p=S.projects.find(x=>x.id===ds.ptc),v=+t.value;if(v>0){p.tc=v;log(`Cambió la tasa de ${p.name} a ${v}`);save();toast('Tasa guardada')}}
+  if(ds.sim){t.checked?simSel.add(ds.sim):simSel.delete(ds.sim);return render()}
+  if(ds.pmon){const p=S.projects.find(x=>x.id===ds.pmon),old=p.mon||'HNL',nw=t.value;t.value=old;monDlg(p,old,nw)}
+  if(ds.pm){const [r,m]=ds.pm.split(':');S.perms[r][m]=+t.value;log(`Permiso de ${RN(r)} en ${M(m).n}: ${LV[+t.value]}`);save();toast('Permiso guardado')}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const route=()=>{const h=location.hash.slice(1);if(h&&(h==='panel'||h==='admin'||M(h))){view=h;if(me)render()}};
+window.addEventListener('hashchange',route);
+{const h=location.hash.slice(1);if(h==='admin'||M(h))view=h}
+render();
+showNewsAfterUpdate();setTimeout(()=>checkUpdate(false),4000);
+if(window.claude&&window.claude.use){window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{});window.claude.use('assets').then(x=>{AS=x;if(me&&view==='documentos'&&!$('#ov').classList.contains('open'))render()}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
